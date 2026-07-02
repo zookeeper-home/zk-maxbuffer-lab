@@ -1,0 +1,4 @@
+zk-data/
+zk-log/
+*.log
+.DS_Store

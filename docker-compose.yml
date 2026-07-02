@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  # ---------------- ZooKeeper Server ----------------
+  # 故意保留 jute.maxbuffer 默认上限（约 1MB）—— 这就是本靶场的"坑"。
+  # 注意：cp-zookeeper 默认不显式设置 jute.maxbuffer，走 ZK 原生默认 0xfffff。
+  zk:
+    image: ${ZK_IMAGE:-confluentinc/cp-zookeeper:7.4.0}
+    container_name: zk-maxbuffer-zk
+    ports:
+      - "${ZK_PORT:-2181}:2181"
+      - "${ZK_ADMIN_PORT:-8081}:8081"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      # 启用四字母命令白名单（ruok 用于健康检查）
+      ZOOKEEPER_4LW_COMMANDS_WHITELIST: "srvr,ruok,stat,mntr,conf"
+      # 不设置 ZOOKEEPER_JUTE_MAXBUFFER，保留默认 ~1MB，制造靶场环境
+    volumes:
+      - ./zk/zoo.cfg:/etc/zookeeper/zoo.cfg:ro
+      - zk-data:/var/lib/zookeeper/data
+      - zk-log:/var/lib/zookeeper/log
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo srvr | nc localhost 2181 | grep -q Zookeeper"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 15s
+    networks:
+      - lab-net
+
+  # ---------------- 屎山业务服务（Java + Curator）----------------
+  service:
+    build:
+      context: ./service
+      dockerfile: Dockerfile
+    image: zk-maxbuffer-lab/service:latest
+    container_name: zk-maxbuffer-service
+    ports:
+      - "${SERVICE_PORT:-8080}:8080"
+    environment:
+      ZK_CONNECT: ${ZK_CONNECT:-zk:2181}
+      BATCH_DEFAULT_SIZE: ${BATCH_DEFAULT_SIZE:-5000}
+    depends_on:
+      zk:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    networks:
+      - lab-net
+
+  # ---------------- 前端（React + AntDesign）----------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: zk-maxbuffer-lab/frontend:latest
+    container_name: zk-maxbuffer-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - service
+    networks:
+      - lab-net
+
+volumes:
+  zk-data:
+  zk-log:
+
+networks:
+  lab-net:
+    driver: bridge
