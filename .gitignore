@@ -2,3 +2,5 @@ zk-data/
 zk-log/
 *.log
 .DS_Store
+server-url.txt
+zk/

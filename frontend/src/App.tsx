@@ -1,43 +1,106 @@
-import { Tabs, Typography } from 'antd'
+import { useState } from 'react'
+import { Layout, Tabs, Typography, Button, Space } from 'antd'
+import {
+  HomeOutlined,
+  ExperimentOutlined,
+  BookOutlined,
+  BulbOutlined,
+  GithubOutlined,
+} from '@ant-design/icons'
+import { Routes, Route, Link, useLocation } from 'react-router-dom'
 import KnowledgePage from './pages/KnowledgePage'
 import ConsolePage from './pages/ConsolePage'
-import GuidePage from './pages/GuidePage'
 import AnswerPage from './pages/AnswerPage'
+import HomePage from './pages/HomePage'
 
+const { Header, Content } = Layout
 const { Text } = Typography
 
-export default function App() {
-  return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="app-logo">
-          <span className="app-logo-icon">🐘</span>
-          <div>
-            <div className="app-logo-title">ZooKeeper jute.maxbuffer 踩坑靶场</div>
-            <div className="app-logo-sub">把经典的 1MB 超限坑，变成可实操的故障排查练习</div>
-          </div>
-        </div>
-        <a
-          href="https://github.com/zookeeper-home/zk-maxbuffer-lab"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ color: '#888', textDecoration: 'none' }}
-        >
-          <Text style={{ color: '#888' }}>GitHub →</Text>
-        </a>
-      </header>
+const tabItems = [
+  {
+    key: '/',
+    label: (
+      <Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Space size={6}>
+          <HomeOutlined />
+          <span>首页</span>
+        </Space>
+      </Link>
+    ),
+  },
+  {
+    key: '/console',
+    label: (
+      <Link to="/console" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Space size={6}>
+          <ExperimentOutlined />
+          <span>实验</span>
+        </Space>
+      </Link>
+    ),
+  },
+  {
+    key: '/knowledge',
+    label: (
+      <Link to="/knowledge" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Space size={6}>
+          <BookOutlined />
+          <span>原理</span>
+        </Space>
+      </Link>
+    ),
+  },
+  {
+    key: '/answer',
+    label: (
+      <Link to="/answer" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Space size={6}>
+          <BulbOutlined />
+          <span>答案</span>
+        </Space>
+      </Link>
+    ),
+  },
+]
 
-      <div className="app-content">
-        <Tabs
-          defaultActiveKey="knowledge"
-          items={[
-            { key: 'knowledge', label: '📚 知识点讲解', children: <KnowledgePage /> },
-            { key: 'console', label: '🎮 实操控制台', children: <ConsolePage /> },
-            { key: 'guide', label: '🔍 排查引导', children: <GuidePage /> },
-            { key: 'answer', label: '💡 答案', children: <AnswerPage /> },
-          ]}
-        />
-      </div>
-    </div>
+export default function App() {
+  const location = useLocation()
+
+  return (
+    <Layout className="app-shell">
+      <Header className="app-header">
+        <div className="app-header-inner">
+          <Link to="/" className="app-logo">
+            <span className="app-logo-icon">🐘</span>
+            <span className="app-logo-text">ZK 靶场</span>
+          </Link>
+
+          <Tabs
+            activeKey={location.pathname === '/' ? '/' : location.pathname}
+            items={tabItems}
+            className="app-tabs"
+            size="small"
+          />
+
+          <a
+            href="https://github.com/zookeeper-home/zk-maxbuffer-lab"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="app-github-link"
+          >
+            <GithubOutlined /> <span className="hide-sm">GitHub</span>
+          </a>
+        </div>
+      </Header>
+
+      <Content className="app-content">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/knowledge" element={<KnowledgePage />} />
+          <Route path="/console" element={<ConsolePage />} />
+          <Route path="/answer" element={<AnswerPage />} />
+        </Routes>
+      </Content>
+    </Layout>
   )
 }

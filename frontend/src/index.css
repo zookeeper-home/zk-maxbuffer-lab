@@ -1,80 +1,280 @@
-body {
-  margin: 0;
-  background: #0f0f23;
-  color: #e6e6e6;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+:root {
+  --bg: #F8FAFC;
+  --surface: #FFFFFF;
+  --surface-alt: #F1F5F9;
+  --border: #E2E8F0;
+  --text: #1A202C;
+  --text-secondary: #64748B;
+  --text-tertiary: #94A3B8;
+  --primary: #1976D2;
+  --primary-light: #BBDEFB;
+  --primary-bg: #E3F2FD;
+  --accent-teal: #0D9488;
+  --accent-amber: #D97706;
+  --accent-red: #DC2626;
+  --accent-red-bg: #FEF2F2;
+  --accent-amber-bg: #FFFBEB;
+  --accent-green: #059669;
+  --accent-green-bg: #ECFDF5;
+  --shadow-sm: 0 1px 2px 0 rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px -2px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.03);
+  --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.06), 0 4px 10px -2px rgba(0,0,0,0.03);
 }
 
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Layout ===== */
 .app-shell {
   min-height: 100vh;
-  background: radial-gradient(ellipse at top, rgba(79, 195, 247, 0.06) 0%, transparent 60%), #0f0f23;
 }
 
 .app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  line-height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow-sm);
+}
+
+.app-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 32px;
-  border-bottom: 1px solid #2d2d44;
-  background: linear-gradient(180deg, #1a1a2e 0%, rgba(15, 15, 35, 0) 100%);
+  height: 100%;
 }
 
 .app-logo {
+  text-decoration: none;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  color: var(--text);
 }
 
 .app-logo-icon {
-  font-size: 1.8rem;
+  font-size: 22px;
 }
 
-.app-logo-title {
-  font-size: 1.15rem;
+.app-logo-text {
+  font-size: 16px;
   font-weight: 700;
-  background: linear-gradient(135deg, #4fc3f7, #ef5350);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--text);
 }
 
-.app-logo-sub {
-  font-size: 0.75rem;
-  color: #888;
+.app-tabs {
+  flex: 1;
+  margin: 0 24px;
 }
+
+.app-tabs .ant-tabs-nav {
+  margin-bottom: 0;
+}
+
+.app-tabs .ant-tabs-tab {
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+.app-github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  transition: color 0.2s;
+}
+
+.app-github-link:hover {
+  color: var(--primary);
+}
+
+.hide-sm { display: inline; }
 
 .app-content {
-  padding: 24px 32px 48px;
+  padding: 28px 32px;
+  min-height: calc(100vh - 56px);
+  overflow: auto;
+  width: 100%;
   max-width: 1200px;
+  min-width: 0;
   margin: 0 auto;
 }
 
+/* ===== Page chrome ===== */
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-header h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.page-header p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+/* ===== Log pane ===== */
 .log-pane {
-  background: #0a0a18;
-  border: 1px solid #2d2d44;
+  background: #FAFBFC;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px;
   height: 360px;
   overflow-y: auto;
-  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-family: 'SFMono-Regular', Consolas, Monaco, monospace;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
-.log-line-error { color: #ef5350; }
-.log-line-warn { color: #ffb74d; }
-.log-line-info { color: #81c784; }
-.log-line-debug { color: #6b6b8a; }
-
-.meter-bar {
-  height: 14px;
-  border-radius: 7px;
-  background: #1a1a2e;
-  overflow: hidden;
-  border: 1px solid #2d2d44;
+/* ===== Utility ===== */
+.card-stack > * + * {
+  margin-top: 20px;
 }
 
-.meter-fill {
-  height: 100%;
-  transition: width 0.4s ease, background 0.3s;
+/* 防止卡片、栅格与内容按最宽文字撑破页面；宽内容各自横向滚动 */
+.card-stack,
+.ant-card,
+.ant-card-body,
+.ant-row,
+.ant-col {
+  min-width: 0;
+}
+
+.hero-card {
+  background: linear-gradient(135deg, #F0F9FF 0%, #F0FDF4 100%);
+  border: 1px solid var(--border);
+}
+
+.highlight-card {
+  background: #FFFBEB;
+  border-color: #FCD34D;
+}
+
+/* ===== D3 charts base ===== */
+.d3-chart {
+  width: 100%;
+  overflow: visible;
+}
+
+.d3-axis text {
+  font-size: 11px;
+  fill: var(--text-secondary);
+}
+
+.d3-axis path,
+.d3-axis line {
+  stroke: var(--border);
+}
+
+/* ===== Causal failure storyboard ===== */
+.failure-storyboard { display: grid; gap: 14px; min-width: 0; }
+.failure-storyboard > * { min-width: 0; }
+.storyboard-toolbar, .storyboard-frame-heading, .storyboard-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.storyboard-toolbar { flex-wrap: wrap; }
+.storyboard-intro { margin: 0 !important; color: var(--text-secondary); }
+.storyboard-frame { border-color: var(--border); }
+.storyboard-frame-heading { margin-bottom: 8px; }
+.storyboard-canvas { width: 100%; max-width: 100%; overflow-x: auto; }
+.storyboard-diagram { display: block; width: 100%; min-width: 620px; min-height: 140px; }
+.storyboard-node rect { fill: var(--surface-alt); stroke: #CBD5E1; stroke-width: 1.5; transition: fill 180ms ease, stroke 180ms ease; }
+.storyboard-node.is-focused rect { stroke-width: 3; }
+.storyboard-node.state-active rect { fill: #EFF6FF; stroke: #2563EB; }
+.storyboard-node.state-warning rect { fill: #FFFBEB; stroke: #D97706; }
+.storyboard-node.state-failed rect { fill: #FEF2F2; stroke: #DC2626; }
+.storyboard-node.state-success rect { fill: #ECFDF5; stroke: #059669; }
+.storyboard-node-title { font-size: 13px; font-weight: 700; fill: #1E293B; }
+.storyboard-node-subtitle { font-size: 10px; fill: #64748B; }
+.storyboard-node-state { font-size: 10px; font-weight: 600; fill: #334155; }
+.storyboard-link { stroke: #94A3B8; stroke-width: 2; }
+.storyboard-link.is-focused { stroke: #2563EB; stroke-width: 3; }
+.storyboard-link-label { font-size: 10px; fill: #64748B; }
+.storyboard-narration { border-top: 1px solid var(--border); padding: 12px 4px 2px; line-height: 1.75; }
+.storyboard-progress { display: grid; gap: 8px; }
+.storyboard-step-list { display: flex; justify-content: space-between; gap: 4px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.storyboard-step-dot { display: grid; justify-items: center; gap: 3px; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; min-width: 40px; }
+.storyboard-step-dot span { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); font-size: 11px; }
+.storyboard-step-dot small { font-size: 10px; }
+.storyboard-step-dot.is-current span { color: #fff; background: var(--primary); border-color: var(--primary); }
+.storyboard-step-dot.is-complete span { color: #047857; border-color: #34D399; }
+.storyboard-step-dot:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.storyboard-current-focus { font-size: 12px; }
+@media (max-width: 640px) {
+  .storyboard-diagram { width: 620px; }
+  .storyboard-controls { align-items: flex-start; flex-direction: column; }
+  .storyboard-step-dot small { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storyboard-node rect { transition: none; }
+}
+
+/* ===== Response packet canvas ===== */
+.packet-canvas { margin-top: 16px; }
+.packet-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.packet-svg { display: block; width: 100%; min-height: 120px; overflow: visible; }
+.packet-label { font-size: 13px; font-weight: 700; }
+.packet-axis { font-size: 11px; }
+.packet-note { font-size: 12px; }
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .app-content {
+    padding: 16px;
+  }
+
+  .app-header {
+    padding: 0 16px;
+  }
+
+  .app-header-inner {
+    gap: 4px;
+    overflow: hidden;
+  }
+
+  .app-tabs {
+    margin: 0 8px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .app-tabs .ant-tabs-nav {
+    min-width: 0;
+  }
+
+  .app-tabs .ant-tabs-nav-wrap {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .app-tabs .ant-tabs-nav-list {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-tabs .ant-tabs-tab {
+    padding: 12px 8px;
+  }
+
+  .hide-sm {
+    display: none;
+  }
 }
