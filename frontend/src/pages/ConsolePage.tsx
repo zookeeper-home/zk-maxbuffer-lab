@@ -5,6 +5,7 @@ import { BookOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { api, type StatusInfo, type LogEntry } from '../data/api'
 import ResponsePacketCanvas from '../components/ResponsePacketCanvas'
 import TermLink from '../components/TermLink'
+import PageQuiz from '../components/PageQuiz'
 
 const { Text, Paragraph } = Typography
 
@@ -359,6 +360,24 @@ export default function ConsolePage() {
           </Space>
         </Card>
       )}
+
+      <PageQuiz
+        title="控制台 · 实验结果"
+        items={[
+          {
+            question: '为什么把子节点数调大后，「全量读取」会失败？',
+            answer: <p>getChildren 一次返回全部名称，包长随节点数增长；越过 jute.maxbuffer 后服务端长度检查拒绝该包。</p>,
+          },
+          {
+            question: '日志里怎么区分「超限」和「真的断网」？',
+            answer: <p>超限有服务端 Unreasonable length / Packet len is out of range；断网只有客户端 ConnectionLoss 且服务端无对应拒绝记录。</p>,
+          },
+          {
+            question: 'GitHub Pages 上为什么读不到真实数据？',
+            answer: <p>Pages 是纯静态部署，没有 /api 后端；要动手实验需在本机用 ./start.sh 起动靶场。</p>,
+          },
+        ]}
+      />
     </div>
   )
 }

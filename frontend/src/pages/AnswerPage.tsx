@@ -4,6 +4,7 @@ import { ArrowRightOutlined } from '@ant-design/icons'
 import { FixComparison } from '../components/D3Charts'
 import { Link } from 'react-router-dom'
 import TermLink from '../components/TermLink'
+import PageQuiz from '../components/PageQuiz'
 
 const { Text, Paragraph } = Typography
 
@@ -256,6 +257,24 @@ export default function AnswerPage() {
           真正的修复是改数据组织方式和读取方式。
         </Paragraph>
       </Card>
+
+      <PageQuiz
+        title="答案 · 修复方案"
+        items={[
+          {
+            question: '只做分片、不做分页读取，还会失败吗？',
+            answer: <p>分片压低了单个目录的子节点数，但如果某个分片仍随增长累积、而读取依旧一次拉全部，越线后照样失败。</p>,
+          },
+          {
+            question: '为什么「直接调大 jute.maxbuffer」不算修复？',
+            answer: <p>调到 1 GB 以上会触发 ZOOKEEPER-4843 的整数溢出；即使没有，调大也只是推迟下一次越线，数据组织问题没解决。</p>,
+          },
+          {
+            question: '三层都改完之后，还需要监控什么？',
+            answer: <p>子节点数增长速率、单次读取包长、重试率与错误分类分布；这些是防线是否仍然成立的证据。</p>,
+          },
+        ]}
+      />
 
       <section className="next-links">
         <Link to="/console">

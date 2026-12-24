@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Card, Typography } from 'antd'
 import { Link, useLocation } from 'react-router-dom'
+import PageQuiz from '../components/PageQuiz'
 
 const { Text } = Typography
 
@@ -129,6 +130,24 @@ export default function GlossaryPage() {
           ))}
         </div>
       </Card>
+
+      <PageQuiz
+        title="术语 · 对齐说法"
+        items={[
+          {
+            question: 'Unreasonable length 和 ConnectionLoss 谁先发生？',
+            answer: <p>Unreasonable length 先发生：服务端长度检查拒绝；响应没发出，客户端才拿到 ConnectionLoss。</p>,
+          },
+          {
+            question: '「读取超限」和「数据损坏」的区别是什么？',
+            answer: <p>前者是传输/检查阶段拒绝大包，数据本身完好；后者是持久化内容不可读，需要恢复阶段的报错证据来判断。</p>,
+          },
+          {
+            question: '估算式 2×N×(L+1) 里的系数 2 指什么？',
+            answer: <p>2 是粗估系数，用来覆盖长度前缀之外的容器与分隔开销；它是近似值，精确长度以真实响应与日志为准。</p>,
+          },
+        ]}
+      />
 
       <section className="closing-note">
         <Text strong>术语表不是字典，是排查顺序。</Text>

@@ -747,6 +747,23 @@ html, body, #root {
   .growth-controls { grid-template-columns: minmax(0, 1fr); }
 }
 
+.page-quiz { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 24px; }
+.page-quiz .ant-collapse { background: transparent; }
+.page-quiz .ant-collapse-header { font-size: 13px; padding-left: 0 !important; }
+.page-quiz .ant-collapse-content-box { padding-left: 0 !important; }
+.page-quiz-answer { font-size: 13px; line-height: 1.75; color: var(--text-secondary); }
+.page-quiz-answer p { margin-bottom: 6px; }
+
+.learning-path { display: grid; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.learning-stop { display: grid; gap: 6px; background: var(--surface); padding: 14px 16px; }
+.learning-stop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.learning-stop-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.learning-stop-time { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-tertiary); }
+.learning-stop-goal { font-size: 12.5px; color: var(--text-secondary); }
+.learning-stop-check { font-size: 12.5px; color: var(--text-secondary); }
+.learning-stop-check span { color: var(--text-tertiary); margin-right: 6px; }
+.learning-stop a { color: var(--accent); font-size: 12.5px; }
+
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
   .app-content { padding: 16px; }

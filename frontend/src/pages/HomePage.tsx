@@ -2,8 +2,45 @@ import { Link } from 'react-router-dom'
 import { Typography, Card, Row, Col, Button, Space } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import ArchitectureDiagram from '../components/ArchitectureDiagram'
+import PageQuiz from '../components/PageQuiz'
 
 const { Text } = Typography
+
+/** 学习路线：每站只承诺页面上真实有的东西 */
+const paths = [
+  {
+    title: '① 原理页 · 读取为什么会失败',
+    time: '约 6 分钟',
+    goal: '看清基线 → 序列化 → 比较 → 拒绝 → 重试这条链，每一步读一个读数。',
+    check: '说出 2.40 MB 在哪个帧被判定超限、判定用的两个值是什么。',
+    to: '/knowledge',
+    cta: '进入原理页',
+  },
+  {
+    title: '② 控制台 · 亲手复现',
+    time: '约 4 分钟',
+    goal: '先生成子节点再全量读取，先猜占比再揭示读数。',
+    check: '解释为什么这次读取失败，并在日志里指出长度检查那一行。',
+    to: '/console',
+    cta: '进入控制台',
+  },
+  {
+    title: '③ 答案页 · 三层修复',
+    time: '约 5 分钟',
+    goal: '先做 4 条自查，得到分层诊断，再对照每层的保证与风险。',
+    check: '指出你的系统命中了哪几层，并说出每层修复后仍剩的风险。',
+    to: '/answer',
+    cta: '进入答案页',
+  },
+  {
+    title: '④ 术语表 · 统一说法',
+    time: '随查随用',
+    goal: '混淆 Unreasonable length 与 ConnectionLoss 时，回到这里对齐含义。',
+    check: '能说出两条错误分别由谁产生、在哪里验证。',
+    to: '/glossary',
+    cta: '查术语表',
+  },
+]
 
 export default function HomePage() {
   const host = window.location.hostname
@@ -103,6 +140,23 @@ export default function HomePage() {
         </div>
       </Card>
 
+      {/* 学习路线：把四个页面串成一条可自测的路径 */}
+      <Card title="学习路线">
+        <div className="learning-path">
+          {paths.map((stop) => (
+            <div className="learning-stop" key={stop.to}>
+              <div className="learning-stop-head">
+                <span className="learning-stop-title">{stop.title}</span>
+                <span className="learning-stop-time">{stop.time}</span>
+              </div>
+              <p className="learning-stop-goal">{stop.goal}</p>
+              <p className="learning-stop-check"><span>自测</span>{stop.check}</p>
+              <Link to={stop.to}>{stop.cta} <ArrowRightOutlined /></Link>
+            </div>
+          ))}
+        </div>
+      </Card>
+
       {/* 怎么用这个靶场 */}
       <Card title="实验流程">
         <Row gutter={[16, 16]}>
@@ -136,6 +190,24 @@ export default function HomePage() {
           </Col>
         </Row>
       </Card>
+
+      <PageQuiz
+        title="首页 · 入口选择"
+        items={[
+          {
+            question: '第一次来，应该先点哪个入口？',
+            answer: <p>先读原理，再进控制台：理解长度检查发生在哪一步，实验时才知道该看哪行日志。</p>,
+          },
+          {
+            question: 'GitHub Pages 上能做哪些事？',
+            answer: <p>页面、讲解、故事板与控制台界面都能操作；真实读写需要本机 <span className="mono">./start.sh</span> 起的后端。</p>,
+          },
+          {
+            question: '这个靶场会改变别的环境吗？',
+            answer: <p>不会。靶场跑在独立容器里，<span className="mono">./stop.sh --purge</span> 可以整体清掉。</p>,
+          },
+        ]}
+      />
 
       <section className="closing-note">
         <Text strong>可以反复炸毁的实验环境。</Text>

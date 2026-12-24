@@ -4,6 +4,7 @@ import { ArrowRightOutlined } from '@ant-design/icons'
 import CascadeFailureStoryboard from '../components/CascadeFailureStoryboard'
 import TermLink from '../components/TermLink'
 import GrowthCurve from '../components/GrowthCurve'
+import PageQuiz from '../components/PageQuiz'
 
 const { Text, Paragraph } = Typography
 
@@ -216,6 +217,24 @@ export default function KnowledgePage() {
           </li>
         </ol>
       </Card>
+
+      <PageQuiz
+        title="原理 · 因果链"
+        items={[
+          {
+            question: '包长是在哪一步、被哪个值判定超限的？',
+            answer: <p>在「比较」帧：单包 2.40 MB 与上限 1.00 MB 比较，2.40 MB &gt; 1.00 MB 即判定超限；比较发生在发出响应之前。</p>,
+          },
+          {
+            question: '客户端为什么看到的是 ConnectionLoss？',
+            answer: <p>服务端拒绝后响应根本没发出，连接中断，客户端只能收到笼统的连接类错误，真实原因在服务端日志里。</p>,
+          },
+          {
+            question: '一次 getChildren 超限，会让重启也失败吗？',
+            answer: <p>不会直接导致。重启失败要求持久化日志或快照里的记录在恢复配置下无法反序列化，这是两件事。</p>,
+          },
+        ]}
+      />
 
       {/* 下一步 */}
       <section className="next-links">
