@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { BookOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { api, type StatusInfo, type LogEntry } from '../data/api'
 import ResponsePacketCanvas from '../components/ResponsePacketCanvas'
+import TermLink from '../components/TermLink'
 
 const { Text, Paragraph } = Typography
 
@@ -196,8 +197,8 @@ export default function ConsolePage() {
                 <Text strong>一次性读取全部子节点名</Text>
               </div>
               <Paragraph type="secondary" className="op-desc">
-                对应一次 <span className="mono">getChildren()</span>；越过
-                <span className="mono"> jute.maxbuffer </span>后读取失败。
+                对应一次 <TermLink id="getchildren">getChildren()</TermLink>；越过
+                <TermLink id="jute-maxbuffer"> jute.maxbuffer </TermLink>后读取失败。
               </Paragraph>
               <Space wrap align="center" size={12} className="op-controls">
                 <Button

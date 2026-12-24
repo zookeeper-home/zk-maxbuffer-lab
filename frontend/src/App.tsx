@@ -5,6 +5,7 @@ import {
   ExperimentOutlined,
   BookOutlined,
   BulbOutlined,
+  ReadOutlined,
   GithubOutlined,
 } from '@ant-design/icons'
 import { Routes, Route, Link, useLocation } from 'react-router-dom'
@@ -12,6 +13,7 @@ import KnowledgePage from './pages/KnowledgePage'
 import ConsolePage from './pages/ConsolePage'
 import AnswerPage from './pages/AnswerPage'
 import HomePage from './pages/HomePage'
+import GlossaryPage from './pages/GlossaryPage'
 
 const { Header, Content } = Layout
 const { Text } = Typography
@@ -61,6 +63,17 @@ const tabItems = [
       </Link>
     ),
   },
+  {
+    key: '/glossary',
+    label: (
+      <Link to="/glossary" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Space size={6}>
+          <ReadOutlined />
+          <span>术语</span>
+        </Space>
+      </Link>
+    ),
+  },
 ]
 
 export default function App() {
@@ -99,6 +112,7 @@ export default function App() {
           <Route path="/knowledge" element={<KnowledgePage />} />
           <Route path="/console" element={<ConsolePage />} />
           <Route path="/answer" element={<AnswerPage />} />
+          <Route path="/glossary" element={<GlossaryPage />} />
         </Routes>
       </Content>
     </Layout>

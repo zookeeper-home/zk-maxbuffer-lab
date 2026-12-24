@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Typography, Card, Row, Col, Collapse } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import CascadeFailureStoryboard from '../components/CascadeFailureStoryboard'
+import TermLink from '../components/TermLink'
 
 const { Text, Paragraph } = Typography
 
@@ -26,12 +27,13 @@ export default function KnowledgePage() {
         <div className="panel-label" id="prereq-title">开始之前需要知道两件事</div>
         <ul>
           <li>
-            <strong>getChildren(path) 一次返回全部子节点名</strong>
+            <strong><TermLink id="getchildren">getChildren(path)</TermLink> 一次返回全部子节点名</strong>
             没有分页参数，也没有条数上限；返回的是名称列表，不含子节点数据。
           </li>
           <li>
-            <strong>jute.maxbuffer 限制单个数据包长度</strong>
+            <strong><TermLink id="jute-maxbuffer">jute.maxbuffer</TermLink> 限制单个数据包长度</strong>
             默认 <span className="num">0xfffff</span>（约 1 MB）。客户端与服务端都按它检查收发数据包。
+            <Link to="/glossary" className="prereq-more">全部术语</Link>
           </li>
         </ul>
       </section>
@@ -120,12 +122,12 @@ export default function KnowledgePage() {
             <div className="confusion-table">
               <div className="confusion-head"><span>现象</span><span>真实原因</span><span>如何验证</span></div>
               <div className="confusion-row">
-                <span>java.io.IOException: Unreasonable length</span>
+                <span><TermLink id="unreasonable-length">java.io.IOException: Unreasonable length</TermLink></span>
                 <span>服务端在发出响应前做长度检查，判定超限</span>
                 <span>在 ZooKeeper 服务端日志或 DataTree 抛错位置找这条</span>
               </div>
               <div className="confusion-row">
-                <span>ConnectionLossException</span>
+                <span><TermLink id="connection-loss">ConnectionLossException</TermLink></span>
                 <span>响应没发出，连接中断，客户端只拿到笼统的连接错误</span>
                 <span>同一时间窗口对照服务端日志，而不是只看客户端</span>
               </div>

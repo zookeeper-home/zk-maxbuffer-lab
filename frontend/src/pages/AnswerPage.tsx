@@ -2,6 +2,7 @@ import { Card, Typography, Collapse, Row, Col, Button, Space } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import { FixComparison } from '../components/D3Charts'
 import { Link } from 'react-router-dom'
+import TermLink from '../components/TermLink'
 
 const { Text, Paragraph } = Typography
 
@@ -41,6 +42,9 @@ export default function AnswerPage() {
         <p>
           这不是单一原因：数据组织、读取方式、异常处理三层同时存在缺口。
           只改其中一层能缓解症状，三层一起改才是完整防线。
+          不熟悉的术语见 <Link to="/glossary">术语表</Link>，例如
+          <TermLink id="getchildren">getChildren</TermLink> 与
+          <TermLink id="jute-maxbuffer">jute.maxbuffer</TermLink>。
         </p>
       </section>
 
