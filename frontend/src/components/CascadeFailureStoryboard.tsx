@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Card, Progress, Space, Tag, Typography } from 'antd'
+import { Button, Card, Progress, Space, Typography } from 'antd'
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
@@ -171,7 +171,7 @@ export default function CascadeFailureStoryboard() {
             </Button>
           ))}
         </Space>
-        {reducedMotion && <Tag color="blue">已尊重减少动态效果偏好</Tag>}
+        {reducedMotion && <span className="sb-note">已按系统设置关闭自动播放</span>}
       </div>
 
       <Paragraph className="storyboard-intro">{scenario.description}</Paragraph>
@@ -179,7 +179,7 @@ export default function CascadeFailureStoryboard() {
       <Card size="small" className="storyboard-frame" aria-label={`第 ${stepIndex + 1} 步：${step.title}`}>
         <div className="storyboard-frame-heading">
           <Space size={8} wrap>
-            <Tag color={step.states[step.focus] === 'failed' ? 'red' : step.states[step.focus] === 'warning' ? 'orange' : 'blue'}>{step.operation}</Tag>
+            <span className={`sb-op${step.states[step.focus] === 'failed' ? ' is-danger' : step.states[step.focus] === 'warning' ? ' is-warning' : ''}`}>{step.operation}</span>
             <Text strong>{step.title}</Text>
           </Space>
           <Text type="secondary">{stepIndex + 1} / {scenario.steps.length}</Text>
@@ -188,7 +188,7 @@ export default function CascadeFailureStoryboard() {
           <svg className="storyboard-diagram" viewBox="0 0 760 210" role="img" aria-label={`${nodeLabels[step.focus]}当前状态：${stateLabels[step.states[step.focus]]}`}>
           <defs>
             <marker id="storyboard-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L7,3 z" fill="#94a3b8" />
+              <path d="M0,0 L0,6 L7,3 z" style={{ fill: 'var(--border-strong)' }} />
             </marker>
           </defs>
           <line x1={scenarioId === 'retry' ? 174 : 278} y1="92" x2={scenarioId === 'retry' ? 278 : 174} y2="92" className={`storyboard-link ${step.focus === 'client' || step.focus === 'server' ? 'is-focused' : ''}`} markerEnd="url(#storyboard-arrow)" />
@@ -252,7 +252,7 @@ export default function CascadeFailureStoryboard() {
 function StoryNode({ x, title, subtitle, state, focused }: { x: number; title: string; subtitle: string; state: NodeState; focused: boolean }) {
   return (
     <g className={`storyboard-node state-${state} ${focused ? 'is-focused' : ''}`}>
-      <rect x={x} y="46" width="150" height="92" rx="12" />
+      <rect x={x} y="46" width="150" height="92" rx="6" />
       <text x={x + 75} y="80" textAnchor="middle" className="storyboard-node-title">{title}</text>
       <text x={x + 75} y="103" textAnchor="middle" className="storyboard-node-subtitle">{subtitle}</text>
       <text x={x + 75} y="124" textAnchor="middle" className="storyboard-node-state">{stateLabels[state]}</text>

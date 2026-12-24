@@ -1,32 +1,41 @@
 import { useState, useRef, useEffect } from 'react'
-import { Button, InputNumber, Input, Space, message, Tag, Typography, Alert, Card, Row, Col, Statistic, Steps } from 'antd'
+import { Button, InputNumber, Input, message, Typography, Card, Row, Col, Steps, Space } from 'antd'
 import { Link } from 'react-router-dom'
-import { BookOutlined, BulbOutlined } from '@ant-design/icons'
+import { BookOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { api, type StatusInfo, type LogEntry } from '../data/api'
 import ResponsePacketCanvas from '../components/ResponsePacketCanvas'
 
-const { Text, Title, Paragraph } = Typography
+const { Text, Paragraph } = Typography
 
 const MAX_BUFFER = 0xfffff
+
+const levelClass = (level: string) =>
+  level === 'ERROR' ? 'log-error' : level === 'WARN' ? 'log-warn' : 'log-info'
 
 export default function ConsolePage() {
   const [count, setCount] = useState(5000)
   const [tenant, setTenant] = useState('tenant-001')
   const [status, setStatus] = useState<StatusInfo | null>(null)
+  const [offline, setOffline] = useState(false)
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [busy, setBusy] = useState<'register' | 'list' | null>(null)
-  const [step, setStep] = useState(0) // 0=未开始, 1=已生成数据, 2=故障已触发
+  const [step, setStep] = useState(0) // 0=未开始, 1=已生成数据, 2=读取失败
   const lastSeqRef = useRef(0)
   const logPaneRef = useRef<HTMLDivElement>(null)
 
-  // 轮询状态
+  // 轮询状态；失败时标记为离线（Pages 静态演示没有 /api）
   useEffect(() => {
     let alive = true
     const poll = async () => {
       try {
         const s = await api.status()
-        if (alive) setStatus(s)
-      } catch { /* ignore */ }
+        if (alive) {
+          setStatus(s)
+          setOffline(false)
+        }
+      } catch {
+        if (alive) setOffline(true)
+      }
     }
     poll()
     const t = setInterval(poll, 2000)
@@ -43,7 +52,7 @@ export default function ConsolePage() {
           lastSeqRef.current = r.lastSeq
           setLogs((prev) => [...prev.slice(-100), ...r.entries])
         }
-      } catch { /* ignore */ }
+      } catch { /* 离线时保持现有日志 */ }
     }
     poll()
     const t = setInterval(poll, 1500)
@@ -57,221 +66,181 @@ export default function ConsolePage() {
     }
   }, [logs])
 
-  // 生成测试数据
   const handleRegister = async () => {
     setBusy('register')
-    message.loading({ content: `正在往文件夹里塞 ${count} 个文件...`, key: 'reg', duration: 0 })
+    message.loading({ content: `正在注册 ${count} 个节点…`, key: 'reg', duration: 0 })
     try {
       const r = await api.registerBatch(count, tenant)
-      message.success({
-        content: `✅ 搞定！成功往文件夹里塞了 ${r.registered} 个文件`,
-        key: 'reg', duration: 3,
-      })
+      message.success({ content: `已注册 ${r.registered} 个节点`, key: 'reg', duration: 3 })
       setStep(1)
     } catch (e) {
-      message.error({ content: `❌ 出错了：${(e as Error).message}`, key: 'reg' })
+      message.error({ content: `注册失败：${(e as Error).message}`, key: 'reg' })
     } finally { setBusy(null) }
   }
 
-  // 查询所有数据（触发故障）
   const handleList = async () => {
     setBusy('list')
-    message.loading({ content: '正在一次性查看所有文件名...', key: 'list', duration: 0 })
+    message.loading({ content: '正在全量读取子节点名…', key: 'list', duration: 0 })
     try {
       const r = await api.listAll()
-      message.success({
-        content: `✅ 查到了！文件夹里共有 ${r.count} 个文件`,
-        key: 'list', duration: 4,
-      })
-    } catch (e) {
+      message.success({ content: `读取完成，共 ${r.count} 个子节点`, key: 'list', duration: 4 })
+    } catch {
       message.error({
-        content: `❌ 查询失败！这是正常的——故障已经触发。去下方日志看看发生了什么。`,
+        content: '读取失败。若数据量已超上限，这是预期结果，请对照下方日志确认。',
         key: 'list', duration: 6,
       })
       setStep(2)
     } finally { setBusy(null) }
   }
 
-  // 日志提示文字
   const getLogHint = (msg: string) => {
     const lower = msg.toLowerCase()
     if (lower.includes('unreasonable length') || lower.includes('packet len')) {
-      return '💡 数据包太大，服务端拒绝响应'
+      return '服务端长度检查拒绝该数据包'
     }
     if (lower.includes('connectionloss')) {
-      return '💡 客户端收到连接类错误（可能混有长度超限的根因）'
+      return '客户端收到连接类错误，可能混有长度超限的根因'
     }
     if (lower.includes('session establishment')) {
-      return '💡 客户端连接建立成功'
+      return '客户端会话建立成功'
     }
     return ''
   }
 
-  // 判断是否已经超限
   const estBytes = status?.estimatedResponseBytes ?? 0
-  const overLimit = estBytes >= MAX_BUFFER
   const childCount = status?.childCount ?? 0
+  const ratio = status?.maxBufferBytes ? estBytes / status.maxBufferBytes : 0
+  const overLimit = ratio >= 1
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto' }}>
-      {/* 页面标题 */}
-      <div style={{ marginBottom: 24 }}>
-        <Title level={2} style={{ margin: 0 }}>🎮 实操控制台</Title>
-        <Paragraph type="secondary" style={{ fontSize: 15, marginTop: 4 }}>
-          按顺序操作，观察会发生什么
-        </Paragraph>
+    <div className="card-stack console-page">
+      <div className="page-header">
+        <h2>实验控制台</h2>
+        <p>按顺序执行两步操作，然后去日志里找长度检查记录。</p>
       </div>
 
-      {/* 步骤进度 */}
-      <Card style={{ marginBottom: 24 }} size="small">
+      {offline && (
+        <div className="note-panel">
+          连不上实验后端（<span className="mono">/api</span> 无响应）。GitHub Pages 上的版本只展示界面；
+          要动手实验，请在本机执行 <span className="mono">./start.sh</span> 后访问
+          <span className="mono"> http://localhost:3000</span>。
+        </div>
+      )}
+
+      <Card size="small" className="section-break">
         <Steps
-          current={step === 0 ? 0 : step === 1 ? 1 : 2}
+          size="small"
+          current={step}
           status={step === 2 ? 'error' : 'process'}
           items={[
-            { title: '生成数据', description: '往文件夹里塞大量文件' },
-            { title: '触发故障', description: '一次性查看所有文件' },
-            { title: '故障完成', description: step === 2 ? '看看日志里发生了什么' : '' },
+            { title: '生成数据', description: '批量注册子节点' },
+            { title: '触发读取', description: '一次全量读取' },
+            { title: step === 2 ? '读取失败' : '观察日志', description: '对照长度检查' },
           ]}
         />
       </Card>
 
-      {/* 当前指引 */}
-      <Alert
-        showIcon
-        type="info"
-        message={
-          step === 0 ? '👋 先点下面的「往文件夹里塞文件」按钮，开始实验' :
-          step === 1 ? '🎯 很好！现在点「一次性查看所有文件」，看看会发生什么' :
-          '🔍 读取已失败！去下方日志找长度检查与重试的线索'
-        }
-        style={{ marginBottom: 24 }}
-      />
-
-      {/* 操作区域 - 两栏布局 */}
-      <Row gutter={[20, 20]}>
-        <Col xs={24} lg={12}>
-          <Card title="🎯 操作面板" size="small">
-            <Space direction="vertical" size="large" style={{ width: '100%' }}>
-
-              {/* 第一步 */}
-              <div>
-                <Text strong style={{ fontSize: 15 }}>第一步：往文件夹里塞文件</Text>
-                <br />
-                <Text type="secondary" style={{ fontSize: 13 }}>
-                  模拟真实场景：往一个目录下注册大量设备。
-                </Text>
-                <div style={{ marginTop: 12 }}>
-                  <Space wrap align="center" size="middle">
-                    <Text style={{ fontSize: 13 }}>数量：</Text>
-                    <InputNumber
-                      min={100}
-                      max={50000}
-                      value={count}
-                      onChange={(v) => setCount(v ?? 5000)}
-                      style={{ width: 120 }}
-                      disabled={step >= 1}
-                    />
-                    <Text style={{ fontSize: 13 }}>租户名：</Text>
-                    <Input
-                      value={tenant}
-                      onChange={(e) => setTenant(e.target.value)}
-                      style={{ width: 160 }}
-                      placeholder="随便填"
-                      disabled={step >= 1}
-                    />
-                    <Button
-                      type="primary"
-                      size="large"
-                      loading={busy === 'register'}
-                      onClick={handleRegister}
-                      disabled={step >= 1}
-                    >
-                      往文件夹里塞文件
-                    </Button>
-                  </Space>
-                  {step >= 1 && (
-                    <div style={{ marginTop: 10 }}>
-                      <Tag color="green">✅ 已完成</Tag>
-                    </div>
-                  )}
-                </div>
+      <Row gutter={[16, 16]}>
+        {/* 左：操作区 */}
+        <Col xs={24} lg={13}>
+          <Card title="操作" size="small">
+            <div className="op-block">
+              <div className="op-head">
+                <span className="op-index">01</span>
+                <Text strong>往父节点批量注册子节点</Text>
               </div>
+              <Paragraph type="secondary" className="op-desc">
+                节点数量和名称长度共同决定一次响应的包大小。
+              </Paragraph>
+              <Space wrap align="center" size={12} className="op-controls">
+                <label className="field">
+                  <span>数量</span>
+                  <InputNumber
+                    min={100}
+                    max={50000}
+                    value={count}
+                    onChange={(v) => setCount(v ?? 5000)}
+                    style={{ width: 120 }}
+                    disabled={step >= 1}
+                  />
+                </label>
+                <label className="field">
+                  <span>租户</span>
+                  <Input
+                    value={tenant}
+                    onChange={(e) => setTenant(e.target.value)}
+                    style={{ width: 150 }}
+                    disabled={step >= 1}
+                  />
+                </label>
+                <Button
+                  type="primary"
+                  loading={busy === 'register'}
+                  onClick={handleRegister}
+                  disabled={step >= 1 || offline}
+                >
+                  注册 {count.toLocaleString()} 个节点
+                </Button>
+              </Space>
+              {step >= 1 && <Text type="secondary" className="op-done">已完成</Text>}
+            </div>
 
-              {/* 分隔线 */}
-              <div style={{ borderTop: '1px solid #f0f0f0' }} />
+            <hr className="subtle-divider" />
 
-              {/* 第二步 */}
-              <div>
-                <Text strong style={{ fontSize: 15 }}>第二步：一次性查看所有文件（触发故障）</Text>
-                <br />
-                <Text type="secondary" style={{ fontSize: 13 }}>
-                  模拟客户端查看目录下所有文件。如果数据量够大，这一步会触发故障。
-                </Text>
-                <div style={{ marginTop: 12 }}>
-                  <Button
-                    danger
-                    size="large"
-                    loading={busy === 'list'}
-                    onClick={handleList}
-                    disabled={step < 1}
-                  >
-                    一次性查看所有文件
-                  </Button>
-                  {step < 1 && (
-                    <div style={{ marginTop: 8 }}>
-                      <Text type="secondary" style={{ fontSize: 12 }}>请先完成第一步</Text>
-                    </div>
-                  )}
-                  {overLimit && step >= 1 && (
-                    <div style={{ marginTop: 8 }}>
-                      <Tag color="orange">⚠️ 数据量已超上限，查询大概率会失败</Tag>
-                    </div>
-                  )}
-                </div>
+            <div className="op-block">
+              <div className="op-head">
+                <span className="op-index">02</span>
+                <Text strong>一次性读取全部子节点名</Text>
               </div>
-            </Space>
+              <Paragraph type="secondary" className="op-desc">
+                对应一次 <span className="mono">getChildren()</span>；越过
+                <span className="mono"> jute.maxbuffer </span>后读取失败。
+              </Paragraph>
+              <Space wrap align="center" size={12} className="op-controls">
+                <Button
+                  danger
+                  loading={busy === 'list'}
+                  onClick={handleList}
+                  disabled={step < 1 || offline}
+                >
+                  全量读取
+                </Button>
+                {step < 1 && <Text type="secondary" className="op-note">需先完成第 01 步</Text>}
+                {overLimit && step >= 1 && (
+                  <Text className="op-note is-danger">估算已超上限，读取大概率失败</Text>
+                )}
+              </Space>
+            </div>
           </Card>
         </Col>
 
-        {/* 右栏：状态 + 说明 */}
-        <Col xs={24} lg={12}>
-          <Card title="📊 当前状态" size="small" style={{ marginBottom: 16 }}>
-            <Row gutter={16}>
-              <Col span={12}>
-                <Statistic title="文件夹里的文件数量" value={childCount} suffix="个" />
-              </Col>
-              <Col span={12}>
-                <Statistic title="服务端单次响应上限" value={1.00} suffix="MB" />
-              </Col>
-            </Row>
-            <div style={{ marginTop: 16 }}>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                预估响应数据大小（越大越危险）
-              </Text>
-              <div style={{
-                height: 12,
-                borderRadius: 6,
-                background: '#E5E7EB',
-                marginTop: 8,
-                overflow: 'hidden',
-              }}>
-                <div style={{
-                  width: `${Math.min(100, (estBytes / MAX_BUFFER) * 100)}%`,
-                  height: '100%',
-                  borderRadius: 6,
-                  background: overLimit ? '#EF4444' : estBytes / MAX_BUFFER > 0.7 ? '#F59E0B' : '#10B981',
-                  transition: 'all 0.3s',
-                }} />
+        {/* 右：状态与说明 */}
+        <Col xs={24} lg={11}>
+          <Card title="当前数据量" size="small">
+            <div className="readout-grid">
+              <div className="readout">
+                <span className="readout-value num">{childCount.toLocaleString()}</span>
+                <span className="readout-label">子节点数</span>
               </div>
-              <div style={{ marginTop: 8 }}>
-                {overLimit ? (
-                  <Tag color="red">⚠️ 已超上限！查询会失败</Tag>
-                ) : (
-                  <Tag color={estBytes / MAX_BUFFER > 0.7 ? 'orange' : 'green'}>
-                    {estBytes / MAX_BUFFER > 0.7 ? '接近上限' : '✅ 安全'}
-                  </Tag>
-                )}
+              <div className="readout">
+                <span className={`readout-value num${overLimit ? ' is-danger' : ratio > 0.7 ? ' is-warning' : ''}`}>
+                  {Math.round(ratio * 100)}%
+                </span>
+                <span className="readout-label">估算占单包上限</span>
               </div>
+              <div className="readout">
+                <span className="readout-value num">1.00 MB</span>
+                <span className="readout-label">jute.maxbuffer 默认值</span>
+              </div>
+            </div>
+            <div className="bar-track" aria-hidden="true">
+              <div
+                className={`bar-fill${overLimit ? ' is-danger' : ratio > 0.7 ? ' is-warning' : ''}`}
+                style={{ width: `${Math.min(100, ratio * 100)}%` }}
+              />
+            </div>
+            <div className="bar-status">
+              {overLimit ? '超过上限：读取会被长度检查拒绝' : ratio > 0.7 ? '接近上限：再加节点或加长名称就会越线' : '在安全范围内'}
             </div>
           </Card>
 
@@ -283,90 +252,42 @@ export default function ConsolePage() {
             } : null}
           />
 
-          <Card title="💡 这是什么实验？" size="small" style={{ marginTop: 16 }}>
-            <Paragraph style={{ fontSize: 13, marginBottom: 12 }}>
-              一个目录下挂满子节点后，一次 <Text code>getChildren()</Text> 的响应包可能超过单包长度上限。
-              读取会被长度检查拒绝；若调用方把连接类错误当作网络抖动并持续重试，服务压力还会继续上升。
-            </Paragraph>
-            <Paragraph style={{ fontSize: 13, marginBottom: 12 }}>
-              这个靶场让你亲手复现这个故障，然后学会怎么修复它。
-            </Paragraph>
-            <Link to="/knowledge">
-              <Button type="link" style={{ padding: 0, fontSize: 13 }}>
-                先看看原理 →
-              </Button>
-            </Link>
-          </Card>
+          <div className="note-panel section-break">
+            一个父节点挂满子节点后，单次读取的响应包可能超过单包长度上限，读取被长度检查拒绝；
+            如果调用方把它当网络抖动并持续重试，服务端压力还会继续上升。
+            <div className="note-link">
+              <Link to="/knowledge">原理页：逐步演示这条链 <ArrowRightOutlined /></Link>
+            </div>
+          </div>
         </Col>
       </Row>
 
-      {/* 日志流 - 占满宽度 */}
+      {/* 日志流 */}
       <Card
-        title="📜 系统运行日志"
+        title="服务端日志"
         size="small"
-        extra={
-          <Space>
-            <Text type="secondary" style={{ fontSize: 12 }}>实时更新</Text>
-          </Space>
-        }
-        style={{ marginTop: 20 }}
+        className="section-break"
+        extra={<Text type="secondary" className="card-extra">自动刷新 · 最新 100 条</Text>}
       >
-        <Alert
-          showIcon
-          type="info"
-          message="日志说明"
-          description={
-            <div style={{ fontSize: 12 }}>
-              <Text>日志会显示系统运行时的各种事件。故障发生时，这里会出现关键报错信息。</Text>
-              <br />
-              <Space size="small" style={{ marginTop: 4 }}>
-                <Tag color="red">ERROR</Tag> 严重错误
-                <Tag color="orange">WARN</Tag> 警告
-                <Tag color="green">INFO</Tag> 普通信息
-              </Space>
-            </div>
-          }
-          style={{ marginBottom: 12 }}
-        />
-        <div
-          ref={logPaneRef}
-          style={{
-            maxHeight: 360,
-            overflowY: 'auto',
-            background: '#F8FAFC',
-            padding: 12,
-            borderRadius: 6,
-            fontFamily: 'monospace',
-            fontSize: 13,
-          }}
-        >
+        <div className="log-legend">
+          <span><i className="dot is-error" />ERROR 严重错误</span>
+          <span><i className="dot is-warn" />WARN 警告</span>
+          <span><i className="dot is-info" />INFO 普通信息</span>
+        </div>
+        <div className={`log-pane${logs.length === 0 ? ' is-empty' : ''}`} ref={logPaneRef}>
           {logs.length === 0 ? (
-            <Text type="secondary">暂无日志，完成第一步后会自动开始记录。</Text>
+            <div className="log-hint">暂无日志。完成第 01 步后开始记录。</div>
           ) : (
             logs.map((l) => {
               const hint = getLogHint(l.message)
               return (
-                <div
-                  key={l.seq}
-                  style={{
-                    padding: '6px 0',
-                    borderBottom: '1px solid #E2E8F0',
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <span style={{ color: '#94A3B8' }}>#{l.seq}</span>{' '}
-                  <span style={{ color: '#94A3B8' }}>{new Date(l.ts).toLocaleTimeString()}</span>{' '}
-                  <span style={{
-                    color: l.level === 'ERROR' ? '#DC2626' : l.level === 'WARN' ? '#D97706' : '#1976D2',
-                    fontWeight: 600,
-                  }}>[{l.level}]</span>{' '}
-                  <span style={{ color: '#64748B' }}>{l.logger.split('.').pop()}</span>{' '}
-                  <span style={{ color: '#334155' }}>{l.message}</span>
-                  {hint && (
-                    <div style={{ color: '#D97706', fontSize: 12, marginTop: 2, paddingLeft: 8 }}>
-                      {hint}
-                    </div>
-                  )}
+                <div className="log-line" key={l.seq}>
+                  <span className="log-seq">#{l.seq}</span>{' '}
+                  <span className="log-meta">{new Date(l.ts).toLocaleTimeString()}</span>{' '}
+                  <span className={levelClass(l.level)}>[{l.level}]</span>{' '}
+                  <span className="log-meta">{l.logger.split('.').pop()}</span>{' '}
+                  <span>{l.message}</span>
+                  {hint && <div className="log-hint">{hint}</div>}
                 </div>
               )
             })
@@ -374,22 +295,15 @@ export default function ConsolePage() {
         </div>
       </Card>
 
-      {/* 故障完成后的引导 */}
       {step >= 2 && (
-        <Card
-          title="💡 接下来可以做什么？"
-          style={{ marginTop: 20, background: '#FFFBEB', borderColor: '#FCD34D' }}
-        >
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-            <Text>你已经成功触发了故障！现在可以去：</Text>
-            <Space wrap size="middle">
-              <Link to="/knowledge">
-                <Button icon={<BookOutlined />}>📖 原理页 — 了解为什么会崩</Button>
-              </Link>
-              <Link to="/answer">
-                <Button type="primary" icon={<BulbOutlined />}>💡 答案页 — 查看修复方案</Button>
-              </Link>
-            </Space>
+        <Card title="读取已失败，接下来" size="small">
+          <Space wrap size={12}>
+            <Link to="/knowledge">
+              <Button icon={<BookOutlined />}>对照原理页</Button>
+            </Link>
+            <Link to="/answer">
+              <Button type="primary">查看修复方案</Button>
+            </Link>
           </Space>
         </Card>
       )}

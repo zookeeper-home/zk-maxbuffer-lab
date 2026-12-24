@@ -1,177 +1,143 @@
 import { Link } from 'react-router-dom'
-import { Typography, Card, Collapse, Alert, Tag, Row, Col, Steps, Divider } from 'antd'
+import { Typography, Card, Row, Col } from 'antd'
+import { ArrowRightOutlined } from '@ant-design/icons'
 import CascadeFailureStoryboard from '../components/CascadeFailureStoryboard'
 
-const { Title, Paragraph, Text } = Typography
+const { Text, Paragraph } = Typography
 
 export default function KnowledgePage() {
   return (
     <div className="card-stack">
       <div className="page-header">
-        <Title level={2}>📚 搞懂原理：读取为何会失败</Title>
-        <p>用大白话讲清楚整个故障是怎么发生的</p>
+        <h2>读取为什么会失败</h2>
+        <p>从子节点堆积到长度检查拒绝，再到客户端看到的错误。</p>
       </div>
 
-      {/* 一句话总结 */}
-      <Card title="💡 一句话总结" className="highlight-card">
-        <Alert
-          showIcon
-          type="warning"
-          message="想象一个抽屉里塞了 10 万个文件。一次性列出所有文件名可能超过单次数据包上限，读取会失败；若调用方持续重试，服务压力还可能进一步上升。"
-          style={{ border: 'none', background: '#FFFBEB' }}
-        />
-      </Card>
+      {/* 一句话结论 */}
+      <section className="lead-block">
+        <p>
+          一个抽屉里塞了 10 万个文件，一次性列出所有文件名，响应包就可能超过单次数据包上限，读取随之失败。
+          若调用方把它当作网络抖动并持续重试，服务压力还会进一步上升。
+        </p>
+      </section>
 
-      {/* 三步理解 */}
-      <Card title="🧠 三步理解这个故障">
-        <Steps
-          current={-1}
-          status="process"
-          size="small"
-          items={[
-            { title: '文件太多', description: '所有文件塞在同一个文件夹' },
-            { title: '一次查完', description: '有人要查看文件夹里有什么' },
-            { title: '读取失败', description: '响应包超过长度上限' },
-          ]}
-          style={{ marginBottom: 20 }}
-        />
-        <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12} lg={8}>
-            <Card type="inner" title="📁 文件太多" size="small">
-              <Paragraph style={{ fontSize: 13 }}>
-                想象你把 <Text strong>10 万个客户资料</Text> 都放在同一个 Excel 文件里。
-                平时可能没问题，但一次性列出所有名称会产生很大的响应数据。
-              </Paragraph>
-            </Card>
-          </Col>
-          <Col xs={24} sm={12} lg={8}>
-            <Card type="inner" title="🔍 一次查完" size="small">
-              <Paragraph style={{ fontSize: 13 }}>
-                当系统需要知道“这个目录下有哪些服务”时，它会<Text strong>一次性把所有服务名都返回</Text>。
-                如果有 10 万个服务，就要返回 10 万个名字。
-              </Paragraph>
-            </Card>
-          </Col>
-          <Col xs={24} sm={24} lg={8}>
-            <Card type="inner" title="💥 超出上限" size="small">
-              <Paragraph style={{ fontSize: 13 }}>
-                服务器默认只接受 <Text strong>约 1MB</Text> 的数据包。
-                超过这个大小时，数据包会被长度检查拒绝；是否进一步影响服务可用性取决于后续错误处理与负载。
-              </Paragraph>
-            </Card>
-          </Col>
-        </Row>
+      {/* 三个环节 */}
+      <Card title="三个环节叠加">
+        <ol className="chain">
+          <li>
+            <Text strong>节点只增不减</Text>
+            <p>
+              上千到上万个服务实例注册到同一个父节点，节点名里还带租户、UUID、时间戳；
+              仓库没有分片，单个目录的子节点数会持续增长。
+            </p>
+          </li>
+          <li>
+            <Text strong>读取不分页</Text>
+            <p>
+              <span className="mono">getChildren()</span> 一次性返回全部子节点名，
+              没有分页或返回条数上限，包大小与节点数成正比。
+            </p>
+          </li>
+          <li>
+            <Text strong>长度检查拒绝</Text>
+            <p>
+              序列化后的包超过 <span className="mono">jute.maxbuffer</span>（默认 <span className="num">0xfffff</span>，约 1MB），
+              服务端读取失败。是否进一步影响可用性取决于后续的错误处理与负载。
+            </p>
+          </li>
+        </ol>
       </Card>
 
       {/* 触发场景 */}
-      <Card title="🎯 什么时候会触发这个问题？">
+      <Card title="什么时候会碰到">
         <Paragraph>
-          最常见于 <Text strong>服务注册/发现</Text> 场景：
+          最常见于<span className="term">服务注册 / 发现</span>：所有实例都注册到同一个固定路径，
+          网关或管理端查询「这个目录下有哪些服务」时，需要一次性返回全部子节点名。
+         </Paragraph>
+        <Paragraph style={{ marginBottom: 0 }}>
+          节点少的时候完全正常，问题只在数量或名称长度增长到某个阈值后才出现 —— 这也是它难被提前发现的原因。
         </Paragraph>
-        <Paragraph>
-          成千上万个服务实例都往同一个目录下注册，就像一个大文件夹里塞满了小文件。
-          当客户端（比如网关）要查看"这个目录下有哪些服务"时，
-          服务端需要一次性返回所有子节点的名字。
-        </Paragraph>
-        <Alert
-          showIcon
-          type="info"
-          message="注意"
-          description="平时子节点少时可能正常；随着节点数量或名称长度增长，单次响应可能超过数据包上限，读取随之失败。重试和恢复后果取决于客户端策略与持久化状态。"
-          style={{ marginTop: 16 }}
-        />
       </Card>
 
       {/* 报错表现 */}
-      <Card title="🚨 报错是什么样的？">
-        <Paragraph>
-          你看到的报错可能并不直接指向真正的问题：
-        </Paragraph>
-        <Paragraph>
-          <ul style={{ paddingLeft: 20, lineHeight: 2 }}>
-            <li><Text code>java.io.IOException: Unreasonable length</Text> — 数据包长度检查失败</li>
-            <li><Text code>Packet len is out of range!</Text> — 包太大了</li>
-            <li><Text code>ConnectionLossException</Text> — 客户端只看到这个（最坑）</li>
-          </ul>
-        </Paragraph>
-        <Alert
-          showIcon
-          type="warning"
-          message="最坑的地方"
-          description="部分调用场景中客户端只观察到笼统的 ConnectionLossException，表面像网络问题；排查时还需结合服务端日志与包长度限制判断。"
-          style={{ marginTop: 16 }}
-        />
+      <Card title="报错长什么样">
+        <div className="error-list">
+          <div className="error-row">
+            <span className="mono">java.io.IOException: Unreasonable length</span>
+            <span>服务端数据包长度检查失败</span>
+          </div>
+          <div className="error-row">
+            <span className="mono">Packet len is out of range!</span>
+            <span>包体超出 <span className="mono">jute.maxbuffer</span></span>
+          </div>
+          <div className="error-row">
+            <span className="mono">ConnectionLossException</span>
+            <span>客户端常见到的笼统错误，表面像网络问题</span>
+          </div>
+        </div>
+        <div className="note-panel">
+          客户端往往只能观察到 ConnectionLoss，看起来像网络抖动。排查时要同时看服务端日志与包长度限制，
+          否则容易在错误的层面上找原因。
+        </div>
       </Card>
 
-      {/* 为什么会崩 */}
-      <Card title={'💥 为什么会"直接 crash"？'}>
-        <Paragraph>
-          不是简单的"报个错"，而是会引发连锁反应，甚至导致服务完全不可用。
-        </Paragraph>
-        <Paragraph>
-          <Text strong>场景 A：客户端疯狂重试拖垮服务端</Text>
-          <br />
-          客户端可能只拿到笼统的 ConnectionLossException。若调用方把它当作瞬时网络抖动，且缺少退避或次数上限，重复请求会增加服务端压力；是否进一步触发高 GC 或 OOM，取决于负载、资源和实现。
-        </Paragraph>
-        <Paragraph>
-          <Text strong>场景 B：重启后加载失败，陷入死循环</Text>
-          <br />
-          在特定场景中，大型记录已经写入持久化日志或快照，而当前恢复配置无法读取它；此时重启恢复可能失败。一次 getChildren() 响应超限本身不代表数据已持久化或快照损坏，需结合启动日志确认。
-        </Paragraph>
+      {/* 两种后果 */}
+      <Card title="后果：两种可能">
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={12}>
+            <div className="consequence">
+              <Text strong>A · 重试放大压力</Text>
+              <p>
+                调用方把 ConnectionLoss 当作瞬时抖动，缺少退避或次数上限，
+                重复请求会持续抬高服务端负载。是否进一步触发高 GC 或 OOM，
+                取决于资源与实现，不是必然结果。
+              </p>
+            </div>
+          </Col>
+          <Col xs={24} lg={12}>
+            <div className="consequence">
+              <Text strong>B · 重启恢复失败</Text>
+              <p>
+                在特定条件下，大型记录已经写入持久化日志或快照，而当前恢复配置无法读取它，
+                重启恢复可能失败。一次 <span className="mono">getChildren()</span> 超限本身
+                不代表数据已损坏，需结合启动日志确认。
+              </p>
+            </div>
+          </Col>
+        </Row>
 
-        <Divider orientation="left" style={{ margin: '16px 0 12px' }}>
-          <Tag color="red">交互式动画演示</Tag>
-        </Divider>
+        <hr className="subtle-divider" />
+        <div className="panel-label">逐步演示 · 两条路径</div>
         <CascadeFailureStoryboard />
       </Card>
 
-      {/* 为什么这个坑这么经典 */}
-      <Card title="⭐ 为什么这个坑这么经典？">
-        <Paragraph>
-          这个问题是 <Text strong>ZooKeeper 最经典的运维坑之一</Text>，原因有三：
-        </Paragraph>
-        <Paragraph>
-          <Text strong>1. 隐蔽性强</Text> — 平时子节点少时完全正常，一旦增长到某个阈值突然触发，很难提前发现。
-        </Paragraph>
-        <Paragraph>
-          <Text strong>2. 级联效应</Text> — 缺少退避的客户端重试可能增加服务压力，把局部读取错误放大成更广泛的可用性问题。
-        </Paragraph>
-        <Paragraph>
-          <Text strong>3. 恢复困难</Text> — 若持久化记录在当前恢复配置下无法读取，服务端重启可能无法完成恢复，需要结合日志和数据状态排查。
-        </Paragraph>
+      {/* 为什么经典 */}
+      <Card title="为什么这个坑反复出现">
+        <ol className="chain">
+          <li>
+            <Text strong>隐蔽</Text>
+            <p>平时子节点少时完全正常，增长到阈值才突然触发，监控上很难提前预警。</p>
+          </li>
+          <li>
+            <Text strong>级联</Text>
+            <p>缺少退避的客户端重试会把局部读取错误放大成更广的可用性问题。</p>
+          </li>
+          <li>
+            <Text strong>难恢复</Text>
+            <p>若持久化记录在当前配置下不可读，重启可能无法完成恢复，需要结合日志与数据状态排查。</p>
+          </li>
+        </ol>
       </Card>
 
-      {/* 快速导航 */}
-      <Card title="📖 继续学习">
-        <Row gutter={16}>
-          <Col span={12}>
-            <Link to="/console">
-              <Card
-                hoverable
-                style={{ cursor: 'pointer' }}
-                styles={{ body: { padding: 20 } }}
-              >
-                <Text strong style={{ fontSize: 16 }}>🎮 去控制台实验</Text>
-                <br />
-                <Text type="secondary">亲手触发故障，观察现象</Text>
-              </Card>
-            </Link>
-          </Col>
-          <Col span={12}>
-            <Link to="/answer">
-              <Card
-                hoverable
-                style={{ cursor: 'pointer' }}
-                styles={{ body: { padding: 20 } }}
-              >
-                <Text strong style={{ fontSize: 16 }}>💡 查看答案</Text>
-                <br />
-                <Text type="secondary">了解修复方案和最佳实践</Text>
-              </Card>
-            </Link>
-          </Col>
-        </Row>
-      </Card>
+      {/* 下一步 */}
+      <section className="next-links">
+        <Link to="/console">
+          去控制台亲手复现 <ArrowRightOutlined />
+        </Link>
+        <Link to="/answer">
+          看修复方案 <ArrowRightOutlined />
+        </Link>
+      </section>
     </div>
   )
 }

@@ -71,8 +71,8 @@ export default function App() {
       <Header className="app-header">
         <div className="app-header-inner">
           <Link to="/" className="app-logo">
-            <span className="app-logo-icon">🐘</span>
-            <span className="app-logo-text">ZK 靶场</span>
+            <span className="app-logo-mark" aria-hidden="true">ZK</span>
+            <span className="app-logo-text">jute.maxbuffer 靶场</span>
           </Link>
 
           <Tabs
