@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Card, Typography, Collapse, Row, Col, Button, Space } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import { FixComparison } from '../components/D3Charts'
@@ -6,6 +7,30 @@ import TermLink from '../components/TermLink'
 
 const { Text, Paragraph } = Typography
 
+/** 自查清单：每条是/否问题对应一层；全部作答后才给诊断结论 */
+const selfChecks = [
+  {
+    key: 'shard',
+    layer: '数据组织',
+    question: '服务实例注册在同一个父节点下，没有按租户或哈希分片？',
+  },
+  {
+    key: 'paging',
+    layer: '读取方式',
+    question: '查询列表时直接调用 getChildren()，没有条数上限或分段读取？',
+  },
+  {
+    key: 'retry',
+    layer: '异常处理',
+    question: 'ConnectionLoss 被统一重试，没有区分长度异常、也没有退避上限？',
+  },
+  {
+    key: 'growth',
+    layer: '增长趋势',
+    question: '节点数会随实例数或设备数继续增长，没有稳定收敛的机制？',
+  },
+] as const
+
 const roots = [
   {
     index: '01',
@@ -13,6 +38,8 @@ const roots = [
     problem: '没有分片，单个目录的子节点数随实例数线性增长，终将越过单包上限。',
     fix: '按租户或设备 ID 哈希分片到多个子目录。',
     fixCode: '/iot/devices/shard-01 … shard-N',
+    guarantee: '单个目录的子节点数被压在上限内，读取不再随实例总量增长。',
+    risk: '分片键设计不当会倾斜；新增分片需要迁移与兼容旧路径。',
   },
   {
     index: '02',
@@ -20,6 +47,8 @@ const roots = [
     problem: '一次 getChildren() 拉取全部子节点名，包大小与节点数成正比。',
     fix: '限制返回条数 / 分页读取；节点名只保留必要字段。',
     fixCode: 'getChildren(path) + 按前缀分段读取',
+    guarantee: '单次响应的包长有上界，不随目录内节点总数增长。',
+    risk: '分页读取多轮后，调用方要处理「读到的只是快照子集」的一致性。',
   },
   {
     index: '03',
@@ -27,10 +56,34 @@ const roots = [
     problem: 'ConnectionLoss 被统一重试，缺少退避、次数上限和熔断。',
     fix: '区分错误类型：长度异常直接失败，连接类错误指数退避且有上限。',
     fixCode: 'Unreasonable length → fail fast · ConnectionLoss → backoff + jitter',
+    guarantee: '超限错误立即失败不重试，连接类错误的重试有上界。',
+    risk: '错误分类表需要随版本维护，否则新错误码会落回笼统重试。',
   },
 ]
 
 export default function AnswerPage() {
+  const [checked, setChecked] = useState<Record<string, boolean>>({})
+  const answeredCount = selfChecks.filter((item) => typeof checked[item.key] === 'boolean').length
+  const allAnswered = answeredCount === selfChecks.length
+  const hits = selfChecks.filter((item) => checked[item.key]).length
+  const diagnosis = hits >= 3
+    ? {
+        tone: 'is-warning',
+        title: `${hits} / ${selfChecks.length} 层命中：完整防线缺失`,
+        body: '三层缺口叠加时，单改一层只能缓解症状；按下面三层一起改，并优先处理命中数最多的那层。',
+      }
+    : hits >= 1
+      ? {
+          tone: 'is-warning',
+          title: `${hits} / ${selfChecks.length} 层命中：已有部分防线`,
+          body: '剩余命中的层仍会在数据量增长后触发问题；至少补齐读取方式与异常处理两层。',
+        }
+      : {
+          tone: 'is-correct',
+          title: `0 / ${selfChecks.length} 层命中：症状可能来自别处`,
+          body: '三层都已覆盖却仍报错，先回到原理页核对包长与上限，再查配置是否被改过。',
+        }
+
   return (
     <div className="card-stack">
       <div className="page-header">
@@ -48,6 +101,50 @@ export default function AnswerPage() {
         </p>
       </section>
 
+      {/* 先自查，后揭示：全部作答前不显示诊断结论 */}
+      <Card title="先自查：你的系统里有几层缺口？">
+        <div className="self-check" role="group" aria-labelledby="self-check-title">
+          <p className="panel-label" id="self-check-title">逐个回答是 / 否，全部作答后才给结论</p>
+          {selfChecks.map((item) => (
+            <div className="self-check-row" key={item.key}>
+              <span className="self-check-question">
+                <span className="op-index">{item.layer}</span>
+                {item.question}
+              </span>
+              <div className="self-check-options">
+                {([
+                  [true, '是'],
+                  [false, '否'],
+                ] as const).map(([value, text]) => (
+                  <button
+                    type="button"
+                    key={text}
+                    aria-pressed={checked[item.key] === value}
+                    onClick={() => setChecked((prev) => ({ ...prev, [item.key]: value }))}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="self-check-verdict" aria-live="polite">
+            {allAnswered
+              ? (
+                <p className={diagnosis.tone}>
+                  <strong>{diagnosis.title}</strong>
+                  <span>{diagnosis.body}</span>
+                </p>
+              )
+              : (
+                <p className="self-check-placeholder">
+                  已作答 {answeredCount} / {selfChecks.length} 项，全部作答后显示诊断结论。
+                </p>
+              )}
+          </div>
+        </div>
+      </Card>
+
       <Card title="三个根因与对应修复">
         <div className="root-list">
           {roots.map((root) => (
@@ -62,6 +159,16 @@ export default function AnswerPage() {
                 <span>{root.fix}</span>
               </div>
               <div className="root-code mono">{root.fixCode}</div>
+              <div className="root-invariant">
+                <div>
+                  <span className="fix-label">保证</span>
+                  {root.guarantee}
+                </div>
+                <div>
+                  <span className="fix-label fix-label-risk">仍剩风险</span>
+                  {root.risk}
+                </div>
+              </div>
             </div>
           ))}
         </div>
