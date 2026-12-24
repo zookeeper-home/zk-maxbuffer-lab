@@ -525,6 +525,48 @@ html, body, #root {
 .storyboard-link { stroke: var(--border-strong); stroke-width: 2; }
 .storyboard-link.is-focused { stroke: var(--accent); stroke-width: 2.5; }
 .storyboard-link-label { font-size: 10px; fill: var(--text-secondary); }
+.storyboard-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.sb-legend-label { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-tertiary); }
+.sb-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.sb-legend-item i { width: 10px; height: 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-strong); background: var(--surface-sunken); }
+.sb-legend-item.state-active i { background: var(--accent-soft); border-color: var(--accent); }
+.sb-legend-item.state-warning i { background: var(--warning-soft); border-color: var(--warning); }
+.sb-legend-item.state-failed i { background: var(--danger-soft); border-color: var(--danger); }
+.sb-legend-note { margin-left: auto; font-size: 11.5px; color: var(--text-tertiary); }
+
+.sb-predict { display: grid; gap: 8px; border-top: 1px solid var(--border); padding: 12px 0 4px; }
+.sb-predict-question { font-size: 13px; font-weight: 600; color: var(--text); }
+.sb-predict-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.sb-predict-options button {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.sb-predict-options button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.sb-predict-options button.is-correct { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+.sb-predict-options button.is-wrong { border-color: var(--warning); background: var(--warning-soft); color: var(--warning); }
+.sb-predict-options button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sb-predict-hint { font-size: 12px; color: var(--text-tertiary); }
+.sb-correction { margin-top: 6px; font-size: 12.5px; color: var(--warning); }
+.storyboard-narration.is-hidden { padding-top: 4px; border-top: 0; }
+.sb-narration-text.is-placeholder { font-weight: 400; color: var(--text-tertiary); }
+
 .storyboard-metrics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
 .sb-metric { display: inline-grid; gap: 1px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .sb-metric small { font-size: 10.5px; color: var(--text-secondary); line-height: 1.4; }
@@ -551,6 +593,7 @@ html, body, #root {
   .storyboard-diagram { width: 620px; }
   .storyboard-controls { align-items: flex-start; flex-direction: column; }
   .storyboard-step-dot small { font-size: 9px; }
+  .sb-legend-note { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .storyboard-node rect { transition: none; }

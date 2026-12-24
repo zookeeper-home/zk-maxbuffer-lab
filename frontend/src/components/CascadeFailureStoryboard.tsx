@@ -19,18 +19,21 @@ type Step = {
   title: string
   /** 单帧解说：动作 + 对象 + 原因/结果，只陈述一个事实 */
   narration: string
-  /** 补充证据：具体条件、日志原文或下一步 */
+  /** 补充证据：具体条件、日志原文或下一步；作答后显示 */
   detail: string
   focus: 'client' | 'server' | 'network' | 'storage'
   states: Record<'client' | 'server' | 'network' | 'storage', NodeState>
   metrics: Metric[]
 }
 
+type Predict = { question: string; options: string[]; answer: number }
+type Frame = Step & { predict: Predict }
+
 type Scenario = {
   id: ScenarioId
   label: string
   description: string
-  steps: Step[]
+  steps: Frame[]
 }
 
 const scenarios: Scenario[] = [
@@ -48,6 +51,11 @@ const scenarios: Scenario[] = [
           { label: '子节点数', value: '45,000' },
           { label: '估算包长', value: '2.40 MB', tone: 'danger' },
         ],
+        predict: {
+          question: '下一次 getChildren 会返回多少个子节点名？',
+          options: ['一行一个，共 45,000 条', '默认只返回前 100 条', '需要客户端传 offset 分页'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-request', operation: '请求', title: '客户端发起一次全量读取',
@@ -58,6 +66,11 @@ const scenarios: Scenario[] = [
           { label: '请求', value: 'getChildren' },
           { label: '返回条数', value: '全部' },
         ],
+        predict: {
+          question: '服务端先做完什么，响应才会发出去？',
+          options: ['先序列化全部名称，再按长度检查', '先把一个分页块发出去', '先等客户端确认余量'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-serialize', operation: '序列化', title: '服务端组装响应包',
@@ -68,6 +81,11 @@ const scenarios: Scenario[] = [
           { label: '包长', value: '2.40 MB' },
           { label: '上限', value: '1.00 MB' },
         ],
+        predict: {
+          question: '长度检查会怎么判定这个 2.40 MB 的包？',
+          options: ['超限，拒绝发出', '截断到 1 MB 再发', '分包成三段发出'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-compare', operation: '比较', title: '长度检查比较包长与上限',
@@ -78,6 +96,11 @@ const scenarios: Scenario[] = [
           { label: '包长', value: '2.40 MB > 1.00 MB', tone: 'danger' },
           { label: '判定', value: '超限' },
         ],
+        predict: {
+          question: '判定超限后，这个响应会走哪条路？',
+          options: ['抛出异常，响应不发出', '发出后让客户端丢弃', '降级成只返回前 100 条'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-rejected', operation: '拒绝', title: '响应没有发出',
@@ -88,6 +111,11 @@ const scenarios: Scenario[] = [
           { label: '服务端异常', value: 'Unreasonable length', tone: 'danger' },
           { label: '响应', value: '未发出' },
         ],
+        predict: {
+          question: '响应没发出，客户端会直接看到哪条错误？',
+          options: ['ConnectionLoss', 'Unreasonable length', 'NoNode'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-observe', operation: '观察', title: '客户端只看到笼统错误',
@@ -98,6 +126,11 @@ const scenarios: Scenario[] = [
           { label: '客户端错误', value: 'ConnectionLoss', tone: 'warning' },
           { label: '真实原因', value: '超限' },
         ],
+        predict: {
+          question: '如果把 ConnectionLoss 当成网络抖动，下一步最可能做什么？',
+          options: ['立即重试', '把上限调大一倍', '停止注册新实例'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-first', operation: '重试', title: '调用方立即重试',
@@ -108,6 +141,11 @@ const scenarios: Scenario[] = [
           { label: '重试', value: '1 / 3' },
           { label: '间隔', value: '0 ms', tone: 'warning' },
         ],
+        predict: {
+          question: '第 2 次重试时，服务端需要做什么额外工作？',
+          options: ['重新序列化同一个 2.40 MB 包', '直接把上次结果缓存返回', '跳过长度检查'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-second', operation: '重试', title: '第二次重试仍无退避',
@@ -118,6 +156,11 @@ const scenarios: Scenario[] = [
           { label: '重试', value: '2 / 3' },
           { label: '重复序列化', value: '2 次', tone: 'warning' },
         ],
+        predict: {
+          question: '第 3 次重试失败后，循环靠什么结束？',
+          options: ['重试次数用尽', '包变小后成功', '服务端主动熔断'],
+          answer: 0,
+        },
       },
       {
         id: 'retry-stop', operation: '终止', title: '重试用尽，客户端放弃',
@@ -128,6 +171,11 @@ const scenarios: Scenario[] = [
           { label: '重试', value: '3 / 3 用尽', tone: 'danger' },
           { label: '服务端负担', value: '3 次序列化' },
         ],
+        predict: {
+          question: '这一轮终止后，超限这件事本身被解决了吗？',
+          options: ['没有，下次读取仍会超限', '是，上限被自动调大', '是，客户端已学会跳过'],
+          answer: 0,
+        },
       },
     ],
   },
@@ -145,6 +193,11 @@ const scenarios: Scenario[] = [
           { label: '记录长度', value: '2.40 MB', tone: 'danger' },
           { label: '来源', value: '持久化日志' },
         ],
+        predict: {
+          question: '这条 2.40 MB 记录会在什么时候被读？',
+          options: ['服务端启动恢复时', '客户端调用 getChildren 时', '写入的当下立即校验'],
+          answer: 0,
+        },
       },
       {
         id: 'recovery-replay', operation: '重放', title: '启动时重建内存数据树',
@@ -155,6 +208,11 @@ const scenarios: Scenario[] = [
           { label: '恢复阶段', value: '重放日志' },
           { label: '待读记录', value: '1 条' },
         ],
+        predict: {
+          question: '重放到那条 2.40 MB 记录时，会先做什么检查？',
+          options: ['反序列化前检查记录长度', '先启动网络监听', '先把记录改写小'],
+          answer: 0,
+        },
       },
       {
         id: 'recovery-compare', operation: '比较', title: '恢复时检查记录长度',
@@ -165,6 +223,11 @@ const scenarios: Scenario[] = [
           { label: '记录长度', value: '2.40 MB > 1.00 MB', tone: 'danger' },
           { label: '判定', value: '超限' },
         ],
+        predict: {
+          question: '恢复阶段判定超限，会怎样处理？',
+          options: ['抛出异常，恢复中止', '跳过该记录继续恢复', '冷备份该记录'],
+          answer: 0,
+        },
       },
       {
         id: 'recovery-failed', operation: '失败', title: '解析被拒绝',
@@ -175,6 +238,11 @@ const scenarios: Scenario[] = [
           { label: '异常', value: 'Unreasonable length', tone: 'danger' },
           { label: '恢复', value: '中止' },
         ],
+        predict: {
+          question: '服务端此时处于什么状态？',
+          options: ['启动未完成，不提供服务', '已提供服务但数据不全', '自动降级为只读'],
+          answer: 0,
+        },
       },
       {
         id: 'recovery-stop', operation: '终止', title: '服务端未能启动',
@@ -185,6 +253,11 @@ const scenarios: Scenario[] = [
           { label: '启动状态', value: '未完成', tone: 'danger' },
           { label: '重启影响', value: '不改变记录' },
         ],
+        predict: {
+          question: '按原配置反复重启，能得到什么结果？',
+          options: ['每次都卡在同一条记录上', '第 2 次自动跳过', '重启会重建日志'],
+          answer: 0,
+        },
       },
     ],
   },
@@ -205,8 +278,13 @@ export default function CascadeFailureStoryboard() {
   const [stepIndex, setStepIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
+  /** 每帧的预测选择，按 `${scenario}:${step}` 记录；未作答的帧不揭示结论 */
+  const [answers, setAnswers] = useState<Record<string, number>>({})
   const scenario = scenarios.find((item) => item.id === scenarioId) ?? scenarios[0]
   const step = scenario.steps[stepIndex]
+  const key = `${scenario.id}:${step.id}`
+  const answered = answers[key]
+  const isAnswered = typeof answered === 'number'
   const progress = useMemo(() => Math.round(((stepIndex + 1) / scenario.steps.length) * 100), [stepIndex, scenario.steps.length])
 
   useEffect(() => {
@@ -221,15 +299,20 @@ export default function CascadeFailureStoryboard() {
     if (reducedMotion) setPlaying(false)
   }, [reducedMotion])
 
+  // 自动播放遇到未作答的预测问题就停在该帧，等读者作答
   useEffect(() => {
-    if (!playing || reducedMotion) return
+    if (!playing || reducedMotion || !isAnswered) return
     if (stepIndex >= scenario.steps.length - 1) {
       setPlaying(false)
       return
     }
     const timer = window.setTimeout(() => setStepIndex((index) => Math.min(scenario.steps.length - 1, index + 1)), 2400)
     return () => window.clearTimeout(timer)
-  }, [playing, reducedMotion, stepIndex, scenario.steps.length])
+  }, [playing, reducedMotion, isAnswered, stepIndex, scenario.steps.length])
+
+  useEffect(() => {
+    if (playing && !isAnswered) setPlaying(false)
+  }, [playing, isAnswered])
 
   const selectScenario = (id: ScenarioId) => {
     setPlaying(false)
@@ -240,6 +323,7 @@ export default function CascadeFailureStoryboard() {
   const reset = () => {
     setPlaying(false)
     setStepIndex(0)
+    setAnswers({})
   }
 
   const moveStep = (delta: number) => {
@@ -269,6 +353,17 @@ export default function CascadeFailureStoryboard() {
       </div>
 
       <Paragraph className="storyboard-intro">{scenario.description}</Paragraph>
+
+      <div className="storyboard-legend" aria-label="节点状态图例">
+        <span className="sb-legend-label">节点状态</span>
+        {(['idle', 'active', 'warning', 'failed'] as NodeState[]).map((state) => (
+          <span key={state} className={`sb-legend-item state-${state}`}>
+            <i aria-hidden="true" />
+            {stateLabels[state]}
+          </span>
+        ))}
+        <span className="sb-legend-note">含义跨步骤不变：失败前的节点只会标注意或处理中。</span>
+      </div>
 
       <Card
         size="small"
@@ -313,9 +408,44 @@ export default function CascadeFailureStoryboard() {
             <text x="534" y="72" textAnchor="middle" className="storyboard-link-label">{scenarioId === 'retry' ? '长度检查' : '恢复数据'}</text>
           </svg>
         </div>
-        <div className="storyboard-narration" aria-live="polite" aria-atomic="true">
-          <strong className="sb-narration-text">{step.narration}</strong>
-          <div><Text type="secondary" className="sb-detail">{step.detail}</Text></div>
+
+        {/* 先想下一步：作答前不展示本帧结论 */}
+        <div className="sb-predict" role="group" aria-labelledby={`sb-predict-q-${step.id}`}>
+          <p className="sb-predict-question" id={`sb-predict-q-${step.id}`}>先想一步 · {step.predict.question}</p>
+          <div className="sb-predict-options">
+            {step.predict.options.map((option, index) => {
+              const selected = answered === index
+              const reveal = isAnswered
+              const correct = index === step.predict.answer
+              return (
+                <button
+                  type="button"
+                  key={option}
+                  aria-pressed={selected}
+                  className={reveal ? (correct ? 'is-correct' : selected ? 'is-wrong' : '') : ''}
+                  onClick={() => setAnswers((prev) => ({ ...prev, [key]: index }))}
+                >
+                  {option}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className={`storyboard-narration${isAnswered ? '' : ' is-hidden'}`} aria-live="polite" aria-atomic="true">
+          {isAnswered ? (
+            <>
+              <strong className="sb-narration-text">{step.narration}</strong>
+              <div><Text type="secondary" className="sb-detail">{step.detail}</Text></div>
+              {answered !== step.predict.answer && (
+                <div className="sb-correction">
+                  你的选择是「{step.predict.options[answered]}」；按上面的读数再看一遍比较帧。
+                </div>
+              )}
+            </>
+          ) : (
+            <strong className="sb-narration-text is-placeholder">结论先留空：作答后显示；自动播放会停在这里等你。</strong>
+          )}
         </div>
       </Card>
 
@@ -348,7 +478,7 @@ export default function CascadeFailureStoryboard() {
               if (stepIndex === scenario.steps.length - 1 && !playing) setStepIndex(0)
               setPlaying((value) => !value)
             }}
-            disabled={reducedMotion}
+            disabled={reducedMotion || !isAnswered}
             aria-label={playing ? '暂停演示' : '播放演示'}
           >
             {playing ? '暂停' : '自动播放'}
