@@ -733,6 +733,20 @@ html, body, #root {
 .error-explain { display: grid; gap: 10px; font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
 .error-explain > div { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 
+.growth-controls { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.growth-field { display: grid; gap: 6px; font-size: 13px; color: var(--text); }
+.growth-field strong { font-family: var(--font-mono); color: var(--accent); margin-left: 6px; }
+.growth-field input[type='range'] { width: 100%; accent-color: var(--accent); }
+.growth-field input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.growth-readout { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.growth-svg { display: block; width: 100%; min-width: 420px; }
+.growth-axis { font-size: 11px; fill: var(--chart-axis-text); }
+.growth-note { font-size: 11.5px; fill: var(--text-secondary); }
+.growth-caption { display: block; margin-top: 8px; font-size: 12px; line-height: 1.7; }
+@media (max-width: 640px) {
+  .growth-controls { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
   .app-content { padding: 16px; }

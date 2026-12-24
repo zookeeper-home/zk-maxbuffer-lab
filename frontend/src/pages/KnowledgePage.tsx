@@ -3,6 +3,7 @@ import { Typography, Card, Row, Col, Collapse } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import CascadeFailureStoryboard from '../components/CascadeFailureStoryboard'
 import TermLink from '../components/TermLink'
+import GrowthCurve from '../components/GrowthCurve'
 
 const { Text, Paragraph } = Typography
 
@@ -135,6 +136,9 @@ export default function KnowledgePage() {
           </div>
         </div>
       </Card>
+
+      {/* 增长曲线：可推拉的增长证据 */}
+      <GrowthCurve />
 
       {/* 迁移自测：先自己写，再看答案 */}
       <Card title="迁移到你的系统">
