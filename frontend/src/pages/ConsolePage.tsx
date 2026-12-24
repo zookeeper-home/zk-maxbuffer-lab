@@ -284,11 +284,12 @@ export default function ConsolePage() {
           </Card>
 
           <ResponsePacketCanvas
-            status={status ? {
+            status={status && prediction ? {
               childCount: status.childCount,
               estimatedResponseBytes: status.estimatedResponseBytes,
               maxBufferBytes: status.maxBufferBytes,
             } : null}
+            placeholder={status ? '已回答上方估计后，这里会画出包长与上限的对比。' : undefined}
           />
 
           <div className="note-panel section-break">

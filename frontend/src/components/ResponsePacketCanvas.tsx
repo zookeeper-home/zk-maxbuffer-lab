@@ -14,7 +14,7 @@ export type PacketStatus = {
  * 数据全部来自 /api/status 的估算字段，不在前端重算；画布只回答一个问题：
  * 当前子节点名列表的估算大小离单包上限还有多远。
  */
-export default function ResponsePacketCanvas({ status }: { status: PacketStatus | null }) {
+export default function ResponsePacketCanvas({ status, placeholder }: { status: PacketStatus | null; placeholder?: string }) {
   const view = useMemo(() => {
     if (!status || status.maxBufferBytes <= 0) {
       return { ratio: 0, over: false, near: false, bytesText: '—', limitText: '—', perNode: 0, count: 0 }
@@ -46,7 +46,9 @@ export default function ResponsePacketCanvas({ status }: { status: PacketStatus 
         <div className="packet-heading">
           <Text strong>单次 getChildren 响应包估算</Text>
         </div>
-        <div className="note-panel">等待实验后端返回数据。连上 <span className="mono">/api/status</span> 后这里会画出包长与上限。</div>
+        <div className="note-panel">
+          {placeholder ?? <>等待实验后端返回数据。连上 <span className="mono">/api/status</span> 后这里会画出包长与上限。</>}
+        </div>
       </Card>
     )
   }
