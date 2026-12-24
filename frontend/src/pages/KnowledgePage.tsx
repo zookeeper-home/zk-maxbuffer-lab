@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Typography, Card, Row, Col } from 'antd'
+import { Typography, Card, Row, Col, Collapse } from 'antd'
 import { ArrowRightOutlined } from '@ant-design/icons'
 import CascadeFailureStoryboard from '../components/CascadeFailureStoryboard'
 
@@ -19,6 +19,21 @@ export default function KnowledgePage() {
           一个抽屉里塞了 10 万个文件，一次性列出所有文件名，响应包就可能超过单次数据包上限，读取随之失败。
           若调用方把它当作网络抖动并持续重试，服务压力还会进一步上升。
         </p>
+      </section>
+
+      {/* 前提：先给定义，再看因果 */}
+      <section className="prereq-block" aria-labelledby="prereq-title">
+        <div className="panel-label" id="prereq-title">开始之前需要知道两件事</div>
+        <ul>
+          <li>
+            <strong>getChildren(path) 一次返回全部子节点名</strong>
+            没有分页参数，也没有条数上限；返回的是名称列表，不含子节点数据。
+          </li>
+          <li>
+            <strong>jute.maxbuffer 限制单个数据包长度</strong>
+            默认 <span className="num">0xfffff</span>（约 1 MB）。客户端与服务端都按它检查收发数据包。
+          </li>
+        </ul>
       </section>
 
       {/* 三个环节 */}
@@ -78,6 +93,73 @@ export default function KnowledgePage() {
         <div className="note-panel">
           客户端往往只能观察到 ConnectionLoss，看起来像网络抖动。排查时要同时看服务端日志与包长度限制，
           否则容易在错误的层面上找原因。
+        </div>
+      </Card>
+
+      {/* 辨别样例：两组容易混为一谈的现象 */}
+      <Card title="容易混淆的两件事">
+        <div className="confusion-grid">
+          <div>
+            <div className="panel-label">① 读取列表超限 vs 持久化数据损坏</div>
+            <div className="confusion-table">
+              <div className="confusion-head"><span>现象</span><span>真实原因</span><span>如何验证</span></div>
+              <div className="confusion-row">
+                <span>getChildren 返回错误</span>
+                <span>响应包 2.40 MB 超过单包上限 1.00 MB</span>
+                <span>服务端日志有 Unreasonable length；ZK 仍在服务</span>
+              </div>
+              <div className="confusion-row">
+                <span>重启后起不来</span>
+                <span>日志或快照里的记录在恢复配置下无法反序列化</span>
+                <span>看启动日志的恢复阶段报错；单次读取超限本身不触发</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div className="panel-label">② 服务端拒绝 vs 客户端观感</div>
+            <div className="confusion-table">
+              <div className="confusion-head"><span>现象</span><span>真实原因</span><span>如何验证</span></div>
+              <div className="confusion-row">
+                <span>java.io.IOException: Unreasonable length</span>
+                <span>服务端在发出响应前做长度检查，判定超限</span>
+                <span>在 ZooKeeper 服务端日志或 DataTree 抛错位置找这条</span>
+              </div>
+              <div className="confusion-row">
+                <span>ConnectionLossException</span>
+                <span>响应没发出，连接中断，客户端只拿到笼统的连接错误</span>
+                <span>同一时间窗口对照服务端日志，而不是只看客户端</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* 迁移自测：先自己写，再看答案 */}
+      <Card title="迁移到你的系统">
+        <div className="teaching-quiz">
+          <Collapse
+            ghost
+            items={[
+              {
+                key: 'quiz',
+                label: '自测：已知 12,000 个子节点、平均名称 90 字节，响应包大约多大？先改哪一层？',
+                children: (
+                  <div className="quiz-body">
+                    <p>
+                      按 Jute 序列化，子节点列表里每个名称约占 <span className="mono">1 字节长度前缀 + 名称长度</span>，
+                      另有容器头与路径信息的固定开销。粗估：
+                    </p>
+                    <code className="quiz-code">包长 ≈ 2 × N × (L + 1) = 2 × 12,000 × 91 ≈ 2.18 MB</code>
+                    <ol>
+                      <li>先算包长与 1 MB 上限比较：2.18 MB &gt; 1.00 MB，单次读取必然失败。</li>
+                      <li>再看增长来源：是实例数增长，还是名称里塞了 UUID / 时间戳。</li>
+                      <li>最后看异常处理：长度异常应直接失败，不应混入连接错误重试。</li>
+                    </ol>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </div>
       </Card>
 

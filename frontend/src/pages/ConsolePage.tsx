@@ -20,6 +20,8 @@ export default function ConsolePage() {
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [busy, setBusy] = useState<'register' | 'list' | null>(null)
   const [step, setStep] = useState(0) // 0=未开始, 1=已生成数据, 2=读取失败
+  // 先猜再看：未作答前不展示实时读数（T-R08）
+  const [prediction, setPrediction] = useState<'safe' | 'near' | 'over' | null>(null)
   const lastSeqRef = useRef(0)
   const logPaneRef = useRef<HTMLDivElement>(null)
 
@@ -111,6 +113,7 @@ export default function ConsolePage() {
   const childCount = status?.childCount ?? 0
   const ratio = status?.maxBufferBytes ? estBytes / status.maxBufferBytes : 0
   const overLimit = ratio >= 1
+  const actualBand: 'safe' | 'near' | 'over' = ratio >= 1 ? 'over' : ratio >= 0.5 ? 'near' : 'safe'
 
   return (
     <div className="card-stack console-page">
@@ -219,12 +222,12 @@ export default function ConsolePage() {
           <Card title="当前数据量" size="small">
             <div className="readout-grid">
               <div className="readout">
-                <span className="readout-value num">{childCount.toLocaleString()}</span>
+                <span className="readout-value num">{prediction ? childCount.toLocaleString() : '—'}</span>
                 <span className="readout-label">子节点数</span>
               </div>
               <div className="readout">
-                <span className={`readout-value num${overLimit ? ' is-danger' : ratio > 0.7 ? ' is-warning' : ''}`}>
-                  {Math.round(ratio * 100)}%
+                <span className={`readout-value num${prediction && overLimit ? ' is-danger' : prediction && ratio > 0.7 ? ' is-warning' : ''}`}>
+                  {prediction ? `${Math.round(ratio * 100)}%` : '—'}
                 </span>
                 <span className="readout-label">估算占单包上限</span>
               </div>
@@ -236,11 +239,47 @@ export default function ConsolePage() {
             <div className="bar-track" aria-hidden="true">
               <div
                 className={`bar-fill${overLimit ? ' is-danger' : ratio > 0.7 ? ' is-warning' : ''}`}
-                style={{ width: `${Math.min(100, ratio * 100)}%` }}
+                style={{ width: prediction ? `${Math.min(100, ratio * 100)}%` : '0%' }}
               />
             </div>
             <div className="bar-status">
-              {overLimit ? '超过上限：读取会被长度检查拒绝' : ratio > 0.7 ? '接近上限：再加节点或加长名称就会越线' : '在安全范围内'}
+              {!prediction
+                ? '先在下方估计一个区间，再揭示实际读数。'
+                : overLimit
+                  ? '超过上限：读取会被长度检查拒绝'
+                  : ratio > 0.7
+                    ? '接近上限：再加节点或加长名称就会越线'
+                    : '在安全范围内'}
+            </div>
+            <div className="predict-panel" style={{ marginTop: 12 }}>
+              <label className="predict-question" id="predict-q">
+                先猜：这些子节点名读完时，响应包占单包上限的比例是多少？
+              </label>
+              <div className="predict-options" role="group" aria-labelledby="predict-q">
+                {([
+                  ['safe', '低于 50%'],
+                  ['near', '50% 到 100% 之间'],
+                  ['over', '超过 100%'],
+                ] as const).map(([key, text]) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={prediction === key}
+                    onClick={() => setPrediction(key)}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+              {prediction && (
+                <p className={`predict-verdict${prediction === actualBand ? ' is-correct' : ' is-off'}`}>
+                  实际：<strong className="num">{childCount.toLocaleString()} 个节点</strong>，估算
+                  <strong className="num"> {Math.round(ratio * 100)}%</strong>。
+                  {prediction === actualBand
+                    ? '你的估计与实际一致。估算式：2 × N × (L + 1)，N 为节点数、L 为平均名称字节数。'
+                    : `与你的估计不同。估算式：2 × N × (L + 1)，当前均摊约 80 字节/名称。`}
+                </p>
+              )}
             </div>
           </Card>
 
@@ -297,7 +336,18 @@ export default function ConsolePage() {
 
       {step >= 2 && (
         <Card title="读取已失败，接下来" size="small">
-          <Space wrap size={12}>
+          <div className="error-explain">
+            <div>
+              <span className="fix-label">触发条件</span>
+              估算包长越过 <span className="mono">jute.maxbuffer</span>（默认 1 MB），服务端在发出响应前做长度检查并拒绝。
+            </div>
+            <div>
+              <span className="fix-label">下一步证据</span>
+              在服务端日志里找 <span className="mono">Unreasonable length</span> 或
+              <span className="mono"> Packet len is out of range</span>，与客户端拿到的 ConnectionLoss 对照时间窗口。
+            </div>
+          </div>
+          <Space wrap size={12} style={{ marginTop: 14 }}>
             <Link to="/knowledge">
               <Button icon={<BookOutlined />}>对照原理页</Button>
             </Link>

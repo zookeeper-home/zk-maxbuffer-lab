@@ -47,6 +47,16 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 学习目标：看完全站能独立回答什么 */}
+      <section className="section-break" aria-labelledby="learning-goals-title">
+        <div className="panel-label" id="learning-goals-title">看完全站你会掌握什么</div>
+        <ul className="learning-goals">
+          <li>能算出某个父节点的子节点列表在响应里大约多大，并写出估算式。</li>
+          <li>能从服务端日志与客户端错误分别指出：包被长度检查拒绝，还是连接断了。</li>
+          <li>能判断一次读取失败应该先改数据组织、读取方式，还是异常处理。</li>
+        </ul>
+      </section>
+
       {/* 事实摘要 */}
       <section className="fact-grid">
         <div className="fact">
