@@ -15,9 +15,7 @@ export default function HomePage() {
     <div className="card-stack">
       {/* 抬头：问题 + 主行动点 */}
       <section className="hero">
-        <Row gutter={[24, 20]} align="middle">
-          <Col xs={24} lg={14}>
-            <Text className="hero-eyebrow">ZooKeeper · jute.maxbuffer</Text>
+        <Text className="hero-eyebrow">ZooKeeper · jute.maxbuffer</Text>
             <h1 className="hero-title">子节点堆积到某个阈值后，一次 getChildren 就再也读不回来</h1>
             <p className="hero-lede">
               一个父节点下塞满子节点，单次响应超过 <span className="mono">jute.maxbuffer</span>，
@@ -35,22 +33,18 @@ export default function HomePage() {
               </Link>
             </Space>
 
-            <p className="hero-env">
-              {isPages
-                ? '当前是 GitHub Pages 静态演示：界面与讲解可用，动手实验需在本机启动靶场。'
-                : isLanPreview
-                  ? `局域网地址：${window.location.origin}`
-                  : `本机预览：${window.location.origin}`}
-            </p>
-          </Col>
+        <p className="hero-env">
+          {isPages
+            ? '当前是 GitHub Pages 静态演示：界面与讲解可用，动手实验需在本机启动靶场。'
+            : isLanPreview
+              ? `局域网地址：${window.location.origin}`
+              : `本机预览：${window.location.origin}`}
+        </p>
 
-          <Col xs={24} lg={10}>
-            <div className="arch-panel">
-              <div className="panel-label">实验拓扑</div>
-              <ArchitectureDiagram />
-            </div>
-          </Col>
-        </Row>
+        <div className="arch-panel">
+          <div className="panel-label">实验拓扑</div>
+          <ArchitectureDiagram />
+        </div>
       </section>
 
       {/* 事实摘要 */}

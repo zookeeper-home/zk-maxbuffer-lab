@@ -181,7 +181,7 @@ html, body, #root {
 }
 .hero-actions .ant-btn-lg { height: 42px; padding: 0 20px; font-size: 14px; }
 .hero-env {
-  margin-top: 16px;
+  margin: 10px 0 20px;
   font-size: 12.5px;
   color: var(--text-tertiary);
 }
@@ -189,8 +189,10 @@ html, body, #root {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 14px;
+  padding: 14px 16px;
 }
+.arch-panel .arch-flow { flex-wrap: wrap; }
+.arch-panel .arch-node { flex: 1 1 180px; }
 .panel-label {
   font-size: 11.5px;
   font-weight: 600;

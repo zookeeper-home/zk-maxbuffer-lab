@@ -3,9 +3,9 @@ import React from 'react'
 // 实验拓扑：三节点链路，宽度自适应；窄屏自动竖排。
 // 与 docker-compose 的链路一一对应：前端 → 业务服务 → ZK Server。
 const nodes = [
-  { id: '前端控制台', meta: ['React + Ant Design', 'nginx :80'] },
-  { id: '业务服务', meta: ['Java + Spring Boot', ':8080'], link: '/api' },
-  { id: 'ZK Server', meta: ['Curator 客户端', 'jute.maxbuffer ≈ 1MB'], link: 'Curator' },
+  { id: '前端控制台', meta: ['React + AntD', 'nginx :80'] },
+  { id: '业务服务', meta: ['Spring Boot', ':8080'], link: '/api' },
+  { id: 'ZK Server', meta: ['Curator', 'maxbuffer ≈ 1MB'], link: 'Curator' },
 ]
 
 export default function ArchitectureDiagram() {
